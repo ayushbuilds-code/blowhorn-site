@@ -60,11 +60,6 @@
         return;
       }
 
-      const isCmdOrCtrlK =
-        (event.metaKey || event.ctrlKey) &&
-        typeof event.key === 'string' &&
-        event.key.toLowerCase() === 'k';
-
       const target = event.target;
       const isEditable =
         target &&
@@ -73,7 +68,7 @@
           target.tagName === 'SELECT' ||
           target.isContentEditable);
 
-      if (isCmdOrCtrlK || (event.key === '/' && !isEditable && !event.metaKey && !event.ctrlKey && !event.altKey)) {
+      if (event.key === '/' && !isEditable && !event.metaKey && !event.ctrlKey && !event.altKey) {
         if ($searchInput.length > 0) {
           event.preventDefault();
           $searchInput.trigger('focus');

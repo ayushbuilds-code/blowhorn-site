@@ -169,7 +169,7 @@ test('clicking outside closes results while clicking inside keeps them open', ()
   assert.equal(h.isResultsOpen(), false);
 });
 
-test('slash and Cmd/Ctrl+K focus and select search input, ignoring editable targets for slash', () => {
+test('slash focuses and selects search input, ignoring editable targets', () => {
   const h = createHarness();
   const preventedInInput = h.triggerKeydown({ key: '/', target: { tagName: 'INPUT' } });
   assert.equal(preventedInInput, false);
@@ -179,9 +179,4 @@ test('slash and Cmd/Ctrl+K focus and select search input, ignoring editable targ
   assert.equal(preventedSlash, true);
   assert.equal(h.wasInputFocused(), true);
   assert.equal(h.wasInputSelected(), true);
-
-  h.resetFocusFlags();
-  const preventedCmdK = h.triggerKeydown({ key: 'k', metaKey: true, target: { tagName: 'INPUT' } });
-  assert.equal(preventedCmdK, true);
-  assert.equal(h.wasInputFocused(), true);
 });
