@@ -20,16 +20,80 @@
     // Register handler
     //
 
-    $searchInput.on('change', (event) => {
-      render($(event.target));
+    const SEARCH_DEBOUNCE_MS = 150;
+    let debounceTimer = null;
 
-      // Hide keyboard on mobile browser
-      $searchInput.blur();
+    const scheduleRender = ($target) => {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => {
+        render($target);
+      }, SEARCH_DEBOUNCE_MS);
+    };
+
+    $searchInput.on('input', (event) => {
+      scheduleRender($(event.target));
+    });
+
+    $searchInput.on('change', (event) => {
+      clearTimeout(debounceTimer);
+      render($(event.target));
     });
 
     // Prevent reloading page by enter key on sidebar search.
     $searchInput.closest('form').on('submit', () => {
       return false;
+    });
+
+    const closeResults = (restoreFocus) => {
+      const $results = $('.td-offline-search-results');
+      if ($results.length === 0) return;
+      const focusInside = $results[0].contains(document.activeElement);
+      $results.remove();
+      if (restoreFocus && focusInside) {
+        $searchInput.trigger('focus');
+      }
+    };
+
+    $(document).on('keydown', (event) => {
+      if (event.key === 'Escape') {
+        closeResults(true);
+        return;
+      }
+
+      const isCmdOrCtrlK =
+        (event.metaKey || event.ctrlKey) &&
+        typeof event.key === 'string' &&
+        event.key.toLowerCase() === 'k';
+
+      const target = event.target;
+      const isEditable =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable);
+
+      if (isCmdOrCtrlK || (event.key === '/' && !isEditable && !event.metaKey && !event.ctrlKey && !event.altKey)) {
+        if ($searchInput.length > 0) {
+          event.preventDefault();
+          $searchInput.trigger('focus');
+          if ($searchInput[0] && typeof $searchInput[0].select === 'function') {
+            $searchInput[0].select();
+          }
+        }
+      }
+    });
+
+    $(document).on('click', (event) => {
+      const $results = $('.td-offline-search-results');
+      if ($results.length === 0) return;
+      const $target = $(event.target);
+      if (
+        $target.closest('.td-search').length === 0 &&
+        $target.closest('.td-offline-search-results').length === 0
+      ) {
+        $results.remove();
+      }
     });
 
     //
