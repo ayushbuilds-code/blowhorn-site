@@ -87,25 +87,46 @@
         return;
       }
 
-      const results = idx
-        .query((q) => {
-          const tokens = lunr.tokenizer(searchQuery.toLowerCase());
-          tokens.forEach((token) => {
-            const queryString = token.toString();
-            q.term(queryString, {
-              boost: 100,
-            });
-            q.term(queryString, {
-              wildcard:
-                lunr.Query.wildcard.LEADING | lunr.Query.wildcard.TRAILING,
-              boost: 10,
-            });
-            q.term(queryString, {
-              editDistance: 2,
-            });
+      const allResults = idx.query((q) => {
+        const tokens = lunr.tokenizer(searchQuery.toLowerCase());
+        tokens.forEach((token) => {
+          const queryString = token.toString();
+          q.term(queryString, {
+            boost: 100,
           });
-        })
-        .slice(0, $targetSearchInput.data('offline-search-max-results'));
+          q.term(queryString, {
+            wildcard:
+              lunr.Query.wildcard.LEADING | lunr.Query.wildcard.TRAILING,
+            boost: 10,
+          });
+          q.term(queryString, {
+            editDistance: 2,
+          });
+        });
+      });
+      const results = allResults.slice(
+        0,
+        $targetSearchInput.data('offline-search-max-results')
+      );
+
+      const hitCount = (result) => {
+        const metadata = result && result.matchData && result.matchData.metadata;
+        if (!metadata) return 0;
+        let count = 0;
+        Object.keys(metadata).forEach((term) => {
+          const fields = metadata[term];
+          if (!fields) return;
+          Object.keys(fields).forEach((field) => {
+            const info = fields[field];
+            if (info && Array.isArray(info.position)) {
+              count += info.position.length;
+            } else {
+              count += 1;
+            }
+          });
+        });
+        return count;
+      };
 
       //
       // Make result html
@@ -122,7 +143,9 @@
             marginBottom: '1em',
           })
           .append(
-            $('<span>').text('Search results').css({ fontWeight: 'bold' })
+            $('<span>')
+              .text(`Search results (${allResults.length})`)
+              .css({ fontWeight: 'bold' })
           )
           .append(
             $('<button>')
@@ -157,8 +180,14 @@
 
           const $entry = $('<div>').addClass('mt-4');
 
+          const hits = hitCount(r);
+          const metaText =
+            hits > 0
+              ? `${r.ref} · ${hits} ${hits === 1 ? 'hit' : 'hits'}`
+              : r.ref;
+
           $entry.append(
-            $('<small>').addClass('d-block text-body-secondary').text(r.ref)
+            $('<small>').addClass('d-block text-body-secondary').text(metaText)
           );
 
           $entry.append(
