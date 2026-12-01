@@ -483,14 +483,13 @@ div.docs-quadrants {
 // Offline search results: an inline box under the field (see
 // assets/js/offline-search.js), not a Bootstrap popover.
 .td-offline-search-results {
-  position: absolute;
-  top: calc(100% - var(--space-4) + var(--space-2));
+  position: fixed;
+  top: 0;
   left: 0;
-  right: auto;
   width: 34rem;
   max-width: calc(100vw - var(--space-6));
-  min-width: 100%;
-  z-index: 100;
+  min-width: 16rem;
+  z-index: 200;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);

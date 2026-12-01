@@ -176,6 +176,13 @@
       //
 
       const $box = $('<div>').addClass('td-offline-search-results');
+      if ($targetSearchInput[0] && typeof $targetSearchInput[0].getBoundingClientRect === 'function') {
+        const rect = $targetSearchInput[0].getBoundingClientRect();
+        $box.css({
+          top: `${Math.round(rect.bottom + 8)}px`,
+          left: `${Math.round(rect.left)}px`,
+        });
+      }
 
       $box.append(
         $('<div>')
