@@ -473,8 +473,12 @@ test-platforms-clip:
 test-support:
 	node --test signup-worker/worker.test.mjs assets/js/support-form.test.mjs
 
+## Test docs table-of-contents scrollspy.
+test-docs-toc-scrollspy:
+	node --test assets/js/docs-toc-scrollspy.test.mjs
+
 ## Run the unit tests for the check scripts in .github/scripts/, then the hero activity feed, download page, asset catalog, image lightbox and platforms clip tests.
-test-scripts: test-internal-worker test-activity-feed test-download test-asset-catalog test-image-lightbox test-platforms-clip test-support
+test-scripts: test-internal-worker test-activity-feed test-download test-asset-catalog test-image-lightbox test-platforms-clip test-support test-docs-toc-scrollspy
 	python3 -m unittest discover -s .github/scripts -p 'test_*.py'
 
 ## Mark a Copilot draft PR ready and approve pending runs for its current head. Requires GH_TOKEN, GITHUB_REPOSITORY and PR_NUMBER.
@@ -708,6 +712,7 @@ clean:
 	test-activity-feed \
 	test-download \
 	test-image-lightbox \
+	test-docs-toc-scrollspy \
 	preview-internal \
 	check-blowhorn \
 	test-scripts \
