@@ -11,10 +11,34 @@
         "@type": "SoftwareApplication",
         "name": "Blowhorn",
         "applicationCategory": "BusinessApplication",
-        "operatingSystem": "macOS 13 or newer",
+        "operatingSystem": "macOS 13 or newer, Windows 10 or newer",
         "url": "https://blowhorn.ai/",
         "description": {{ $heroDesc | jsonify | safeJS }},
         "author": { "@type": "Organization", "name": "Blowhorn", "url": "https://blowhorn.ai/" },
         "downloadUrl": {{ printf "https://github.com/blowhorn-ai/blowhorn-site/releases/download/v%s/Blowhorn-%s-mac-universal.dmg" site.Data.download.version site.Data.download.version | jsonify | safeJS }}
+      }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Can I set a different Risk Profile per platform or profile?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. You can configure a default Risk Profile globally, override it per profile, or set it per platform in Posture or via blowhorn risk set."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What happens if a run hits a Risk Profile cap or quiet hours?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Blowhorn holds the activity safely in the queue instead of forcing it, or you can override a single run with --ignore-risk."
+            }
+          }
+        ]
       }
     </script>
