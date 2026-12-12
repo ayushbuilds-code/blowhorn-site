@@ -54,13 +54,15 @@
 {{- end }}
 
 {{ define "head" }}
+    {{- $os := "macOS 13 or newer" -}}
+    {{- if site.Data.download.windows }}{{ $os = "macOS 13 or newer, 64-bit Windows 10 or 11" }}{{ end -}}
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "SoftwareApplication",
         "name": "Blowhorn",
         "applicationCategory": "BusinessApplication",
-        "operatingSystem": "macOS 13 or newer, Windows 10 or newer",
+        "operatingSystem": {{ $os | jsonify | safeJS }},
         "softwareVersion": {{ site.Data.download.version | jsonify | safeJS }},
         "url": "https://blowhorn.ai/download/",
         "description": {{ .Description | jsonify | safeJS }},

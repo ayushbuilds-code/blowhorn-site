@@ -5,13 +5,15 @@
     {{- partial "hero-rotation-head.html" . }}
     {{- partial "machines-rotation-head.html" . }}
     {{- /* Open Graph and Twitter tags come from social-meta.html in head.html. */ -}}
+    {{- $os := "macOS 13 or newer" -}}
+    {{- if site.Data.download.windows }}{{ $os = "macOS 13 or newer, 64-bit Windows 10 or 11" }}{{ end -}}
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "SoftwareApplication",
         "name": "Blowhorn",
         "applicationCategory": "BusinessApplication",
-        "operatingSystem": "macOS 13 or newer, Windows 10 or newer",
+        "operatingSystem": {{ $os | jsonify | safeJS }},
         "url": "https://blowhorn.ai/",
         "description": {{ $heroDesc | jsonify | safeJS }},
         "author": { "@type": "Organization", "name": "Blowhorn", "url": "https://blowhorn.ai/" },
