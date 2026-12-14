@@ -88,6 +88,66 @@
             </div>
             {{- end }}
           </div>
+          {{- $calc := site.Data.pricing_calculator -}}
+          <section class="pricing-calc glass" aria-labelledby="pricing-calc-title">
+            <div class="pricing-calc-head">
+              <p class="label">{{ $calc.eyebrow }}</p>
+              <h2 id="pricing-calc-title" class="h2">{{ $calc.heading }}</h2>
+            </div>
+            <div class="pricing-calc-grid">
+              <div class="pricing-calc-controls">
+                <label class="pricing-calc-field">
+                  <span>Teammates / voices: <strong id="calc-voices-val">{{ $calc.defaults.voices }}</strong></span>
+                  <input id="calc-voices" type="range" min="{{ $calc.ranges.voices.min }}" max="{{ $calc.ranges.voices.max }}" value="{{ $calc.defaults.voices }}">
+                </label>
+                <label class="pricing-calc-field">
+                  <span>Platforms per voice: <strong id="calc-plats-val">{{ $calc.defaults.platforms }}</strong></span>
+                  <input id="calc-plats" type="range" min="{{ $calc.ranges.platforms.min }}" max="{{ $calc.ranges.platforms.max }}" value="{{ $calc.defaults.platforms }}">
+                </label>
+                <label class="pricing-calc-field">
+                  <span>Posts per week (per voice): <strong id="calc-posts-val">{{ $calc.defaults.posts_per_week }}</strong></span>
+                  <input id="calc-posts" type="range" min="{{ $calc.ranges.posts_per_week.min }}" max="{{ $calc.ranges.posts_per_week.max }}" value="{{ $calc.defaults.posts_per_week }}">
+                </label>
+              </div>
+              <div class="pricing-calc-result">
+                <p class="pricing-calc-stat"><span id="calc-hours">5.0</span> <small>hrs / week saved</small></p>
+                <p class="muted" id="calc-detail">Across 60 weekly activities · Suggested Risk Profile: <strong>Standard</strong></p>
+              </div>
+            </div>
+          </section>
+          <script>
+            (function () {
+              var cfg = {{ $calc | jsonify | safeJS }};
+              var v = document.getElementById('calc-voices');
+              var p = document.getElementById('calc-plats');
+              var n = document.getElementById('calc-posts');
+              if (!v || !p || !n) return;
+              function pickProfile(posts) {
+                var list = (cfg && cfg.risk_profiles) || [];
+                for (var i = 0; i < list.length; i++) {
+                  if (posts <= list[i].max_posts_per_week) return list[i].name;
+                }
+                return 'Standard';
+              }
+              function update() {
+                var voices = Number(v.value), plats = Number(p.value), posts = Number(n.value);
+                document.getElementById('calc-voices-val').textContent = voices;
+                document.getElementById('calc-plats-val').textContent = plats;
+                document.getElementById('calc-posts-val').textContent = posts;
+                var mins = (cfg && cfg.minutes_saved_per_activity) || 5;
+                var total = voices * plats * posts;
+                var hours = ((total * mins) / 60).toFixed(1);
+                var profile = pickProfile(posts);
+                document.getElementById('calc-hours').textContent = hours;
+                document.getElementById('calc-detail').innerHTML =
+                  'Across ' + total + ' weekly activities · Suggested Risk Profile: <strong>' + profile + '</strong>';
+              }
+              v.addEventListener('input', update);
+              p.addEventListener('input', update);
+              n.addEventListener('input', update);
+              update();
+            })();
+          </script>
           {{- end }}
         </section>
 
