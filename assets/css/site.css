@@ -4650,3 +4650,36 @@ a.docs-card.platform-card[href$="/facebook/"]::before { background-image: url(".
   border-color: var(--coral);
   color: var(--coral);
 }
+
+/* ---------- Pricing Time Saved Calculator ---------- */
+.pricing-calc {
+  margin-top: var(--space-16);
+  padding: var(--space-8);
+  border-radius: var(--radius-xl);
+  position: relative;
+  z-index: 1;
+}
+.pricing-calc-head > * + * { margin-top: var(--space-2); }
+.pricing-calc-grid {
+  display: grid;
+  gap: var(--space-6);
+  margin-top: var(--space-6);
+}
+@media (min-width: 760px) {
+  .pricing-calc-grid { grid-template-columns: 1.2fr 1fr; align-items: center; }
+}
+.pricing-calc-controls { display: grid; gap: var(--space-4); }
+.pricing-calc-field { display: grid; gap: var(--space-2); font-size: 0.95rem; color: var(--ink-muted); }
+.pricing-calc-field strong { color: var(--teal-bright); }
+.pricing-calc-field input[type="range"] { width: 100%; accent-color: var(--teal); cursor: pointer; }
+.pricing-calc-result {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--line);
+  background: var(--surface-raised);
+}
+.pricing-calc-stat { margin: 0; display: flex; align-items: baseline; gap: var(--space-2); font-family: var(--font-display); font-size: clamp(2rem, 4vw, 2.75rem); font-weight: 800; color: var(--teal-bright); line-height: 1.1; }
+.pricing-calc-stat small { font-size: 0.45em; font-weight: 500; color: var(--ink-muted); }
+#calc-detail { margin: 0; line-height: 1.5; }
