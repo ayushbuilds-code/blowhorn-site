@@ -98,7 +98,7 @@ posting. Approval before publishing is a plan feature
 ([Pricing](https://blowhorn.ai/pricing)), and no plan includes it yet.
 Once your plan includes it, what the assistant writes waits for you in
 the app's **Held for approval** list
-([Approve posts an AI app wrote](/docs/how-to/publish/approve-ai-app-posts/)).
+([Approve held posts](/docs/how-to/publish/approve-ai-app-posts/)).
 
 So when you want a post from it later:
 

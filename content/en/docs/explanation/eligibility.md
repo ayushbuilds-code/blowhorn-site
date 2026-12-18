@@ -35,6 +35,20 @@ nothing, and a confirmed
 session that has since signed out stops that platform's run with the
 reason rather than posting.
 
+One local switch sits beside the credential: an account marked not in
+use on this computer (`.blowhorn.chrome-not-in-use.json`, written by the
+confirm screen and `blowhorn chrome remember`) is skipped by runs here
+even when its credential is present and valid. That is a local choice,
+not a missing credential, and the refusal says so: `post --check-queue`
+and the posting gate name the not-in-use mark and the way back (turn the
+account on again on the confirm screen, or record the choice with
+`chrome remember`), while a profile that genuinely holds no credential
+is told to add one. When both apply, both are named. A Risk Profile hold
+for a run is neither: it is named as a hold, with no `chrome remember`
+remedy, because that command clears a local mark and cannot clear a hold.
+A locally disabled GitHub profile is also left out of an `--amplify`
+run's selection, so it submits no reactions.
+
 A browser mapping is identity, not permission. It says which real
 Google Chrome profile the run acts in on this computer, and its refusal checks
 run before anything launches or attaches. It never grants, and no

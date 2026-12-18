@@ -38,6 +38,10 @@ body::before {
 @media (prefers-color-scheme: dark) and (prefers-reduced-motion: no-preference) {
   body::before { animation: calm-drift 48s ease-in-out infinite alternate; will-change: transform; }
 }
+/* Docs are for long reading: one still, plain ground under the text in dark. */
+@media (prefers-color-scheme: dark) {
+  body.docs::before { background: var(--surface); animation: none; will-change: auto; }
+}
 @keyframes calm-drift {
   0% { transform: translate3d(0, 0, 0) scale(1); }
   50% { transform: translate3d(4%, 3%, 0) scale(1.04); }

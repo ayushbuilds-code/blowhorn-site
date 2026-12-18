@@ -251,5 +251,4 @@ th[aria-sort="descending"] .action-table-sort::after { content: "\2193"; color: 
 }
 
 /* Links into the matrix from /integrations/ and the home platforms section. */
-.plat-catalog { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); }
 .integrations-matrix-link { margin-top: var(--space-4); }

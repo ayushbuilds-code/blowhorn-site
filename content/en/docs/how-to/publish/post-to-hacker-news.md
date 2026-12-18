@@ -46,7 +46,7 @@ non-zero before any browser opens.
 Set `Title` and put the URL in `Destination`. Leave `Comment on` blank.
 
 ```bash
-blowhorn content upsert --payload '{"Platform":"HN","Profile":"your-profile","Title":"Example v1.0 is out","Destination":"https://example.com/news/v1-0","Approved?":"yes"}'
+blowhorn content save --payload '{"Platform":"HN","Profile":"your-profile","Title":"Example v1.0 is out","Destination":"https://example.com/news/v1-0","Approved?":"yes"}'
 ```
 
 Keep the title to **80 characters or fewer**. A longer one fails the activity
@@ -59,7 +59,7 @@ Set `Title` and put the body in `Message Text`. Leave `Destination` and
 `Comment on` blank.
 
 ```bash
-blowhorn content upsert --payload '{"Platform":"HN","Profile":"your-profile","Title":"Ask HN: How do you visualize your clusters?","Message Text":"We have been trying a few approaches...","Approved?":"yes"}'
+blowhorn content save --payload '{"Platform":"HN","Profile":"your-profile","Title":"Ask HN: How do you visualize your clusters?","Message Text":"We have been trying a few approaches...","Approved?":"yes"}'
 ```
 
 An activity with both a `Destination` URL and body text submits the link and
@@ -72,7 +72,7 @@ reply to a comment, use that comment's own permalink: the link on its
 timestamp.
 
 ```bash
-blowhorn content upsert --payload '{"Platform":"HN","Profile":"your-profile","Comment on":"https://news.ycombinator.com/item?id=41234567","Message Text":"We hit the same thing; what fixed it for us was...","Approved?":"yes"}'
+blowhorn content save --payload '{"Platform":"HN","Profile":"your-profile","Comment on":"https://news.ycombinator.com/item?id=41234567","Message Text":"We hit the same thing; what fixed it for us was...","Approved?":"yes"}'
 ```
 
 Replies on a comment permalink have not been proven the way story comments

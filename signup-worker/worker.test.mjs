@@ -22,6 +22,7 @@ import worker, {
   safeHtml,
   pageResponse,
   MAX_BODY_BYTES,
+  UNSUBSCRIBED_RETENTION_MS,
   CLOUD_EMAIL_CONTRACT,
   confirmationTemplate,
   parseRetryAfter,
@@ -62,6 +63,14 @@ function fakeDb() {
         const win = Number(parts[1]);
         if (win < cutoff) {
           hits.delete(k);
+        }
+      }
+    },
+    async pruneUnsubscribedSignups(cutoffIso) {
+      for (const [k, row] of rows) {
+        if (row.unsubscribed_at && row.unsubscribed_at <= cutoffIso) {
+          rows.delete(k);
+          byToken.delete(row.token);
         }
       }
     },
@@ -490,14 +499,14 @@ test('scheduled cleanup falls back to clock when event scheduledTime is missing 
 });
 
 test('worker.scheduled delegates to createScheduledHandler and binds env.SIGNUPS_DB', async () => {
-  let prunedCutoff = null;
+  const prunedCutoffs = [];
   const mockD1 = {
     prepare(sql) {
       return {
         bind(cutoff) {
           return {
             async run() {
-              prunedCutoff = cutoff;
+              prunedCutoffs.push(cutoff);
               return { success: true };
             },
           };
@@ -510,7 +519,10 @@ test('worker.scheduled delegates to createScheduledHandler and binds env.SIGNUPS
   const scheduledTime = 180000000; // window 3000
   await worker.scheduled({ scheduledTime }, env);
 
-  assert.equal(prunedCutoff, 3000);
+  assert.deepEqual(prunedCutoffs, [
+    3000,
+    new Date(scheduledTime - UNSUBSCRIBED_RETENTION_MS).toISOString(),
+  ]);
 });
 
 test('scheduled cleanup failure does not compromise normal request handling', async () => {
@@ -532,6 +544,92 @@ test('scheduled cleanup failure does not compromise normal request handling', as
   const res = await handle(post('/api/subscribe', { email: 'user@example.com' }));
   assert.equal(res.status, 200);
   assert.deepEqual(await res.json(), { ok: true });
+});
+
+test('scheduled cleanup deletes signups unsubscribed 90 days ago or more, keeps the rest', async () => {
+  const db = fakeDb();
+  const now = Date.parse('2026-12-09T00:00:00.000Z');
+  const seed = async (email, unsubscribedAt) => {
+    await db.insertSignup({
+      email, kind: 'newsletter', topic: null, remark: null,
+      token: `tok-${email}`, created_at: '2026-01-01T00:00:00.000Z', source_page: null,
+    });
+    const row = await db.getSignup(email, 'newsletter', null);
+    row.unsubscribed_at = unsubscribedAt;
+  };
+  await seed('long-gone@example.com', new Date(now - UNSUBSCRIBED_RETENTION_MS - 86400000).toISOString());
+  await seed('exactly-90@example.com', new Date(now - UNSUBSCRIBED_RETENTION_MS).toISOString());
+  await seed('recent@example.com', new Date(now - UNSUBSCRIBED_RETENTION_MS + 86400000).toISOString());
+  await seed('active@example.com', null);
+
+  await createScheduledHandler(db, () => now)({ scheduledTime: now });
+
+  assert.equal(await db.getSignup('long-gone@example.com', 'newsletter', null), null);
+  assert.equal(await db.getSignup('exactly-90@example.com', 'newsletter', null), null);
+  assert.ok(await db.getSignup('recent@example.com', 'newsletter', null));
+  assert.ok(await db.getSignup('active@example.com', 'newsletter', null));
+  assert.equal(await db.getByToken('tok-long-gone@example.com'), null);
+});
+
+test('each scheduled prune runs even when the other fails', async () => {
+  const now = Date.parse('2026-12-09T00:00:00.000Z');
+  const old = new Date(now - UNSUBSCRIBED_RETENTION_MS - 1000).toISOString();
+
+  const rateFails = fakeDb();
+  await rateFails.insertSignup({
+    email: 'gone@example.com', kind: 'newsletter', topic: null, remark: null,
+    token: 'tok-gone', created_at: '2026-01-01T00:00:00.000Z', source_page: null,
+  });
+  (await rateFails.getSignup('gone@example.com', 'newsletter', null)).unsubscribed_at = old;
+  rateFails.pruneRateLimits = async () => { throw new Error('rate prune down'); };
+  await assert.rejects(
+    createScheduledHandler(rateFails, () => now)({ scheduledTime: now }),
+    /rate prune down/,
+  );
+  assert.equal(await rateFails.getSignup('gone@example.com', 'newsletter', null), null,
+    'the unsubscribed prune still ran');
+
+  const signupFails = fakeDb();
+  signupFails.hits.set('192.0.2.3|1', 3);
+  signupFails.pruneUnsubscribedSignups = async () => { throw new Error('signup prune down'); };
+  await assert.rejects(
+    createScheduledHandler(signupFails, () => now)({ scheduledTime: now }),
+    /signup prune down/,
+  );
+  assert.equal(signupFails.hits.has('192.0.2.3|1'), false, 'the rate-limit prune still ran');
+});
+
+test('real SQLite: d1Db pruneUnsubscribedSignups deletes only rows past the cutoff', async () => {
+  const sqlite = new DatabaseSync(':memory:');
+  const here = dirname(fileURLToPath(import.meta.url));
+  sqlite.exec(readFileSync(join(here, 'migrations', '0001_init.sql'), 'utf8'));
+  const d1Shim = {
+    prepare(sql) {
+      const stmt = sqlite.prepare(sql);
+      return {
+        bind(...params) {
+          return {
+            first() { return stmt.get(...params) || null; },
+            run() { stmt.run(...params); return { success: true }; },
+            all() { return { results: stmt.all(...params) }; },
+          };
+        },
+      };
+    },
+  };
+  const db = d1Db(d1Shim);
+  const insert = sqlite.prepare(
+    'INSERT INTO signups (email, kind, topic, remark, token, created_at, source_page, unsubscribed_at) VALUES (?, ?, NULL, \'\', ?, ?, \'\', ?)',
+  );
+  insert.run('old@example.com', 'newsletter', 'tok-old', '2026-01-01T00:00:00.000Z', '2026-09-01T00:00:00.000Z');
+  insert.run('edge@example.com', 'newsletter', 'tok-edge', '2026-01-01T00:00:00.000Z', '2026-09-10T00:00:00.000Z');
+  insert.run('fresh@example.com', 'newsletter', 'tok-fresh', '2026-01-01T00:00:00.000Z', '2026-09-11T00:00:00.000Z');
+  insert.run('active@example.com', 'newsletter', 'tok-active', '2026-01-01T00:00:00.000Z', null);
+
+  await db.pruneUnsubscribedSignups('2026-09-10T00:00:00.000Z');
+
+  const remaining = sqlite.prepare('SELECT email FROM signups ORDER BY email').all().map((r) => r.email);
+  assert.deepEqual(remaining, ['active@example.com', 'fresh@example.com']);
 });
 
 test('real SQLite schema: migrations apply, window index is used, and d1Db pruning preserves active bucket', async () => {

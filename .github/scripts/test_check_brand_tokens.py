@@ -166,6 +166,19 @@ class CheckTokensTest(unittest.TestCase):
         self.assertTrue(any(p.startswith("spacing:") for p in problems), problems)
 
 
+class DocsReadingInkTest(unittest.TestCase):
+    def test_docs_reading_inks_are_allowed_site_only_colours(self):
+        # Intent: issue #1216, the docs reading inks are site-only tokens. The
+        # product list is the committed site file without them.
+        site = json.loads(tokens.SITE_TOKENS.read_text(encoding="utf-8"))
+        product = json.loads(tokens.SITE_TOKENS.read_text(encoding="utf-8"))
+        product["color"]["tokens"] = [
+            token for token in product["color"]["tokens"]
+            if token["name"] not in ("ink-prose", "ink-nav")]
+        self.assertEqual(len(site["color"]["tokens"]) - len(product["color"]["tokens"]), 2)
+        self.assertEqual(tokens.check_tokens(product, site), [])
+
+
 class CheckCssTest(unittest.TestCase):
     def test_matching_css_passes(self):
         self.assertEqual(tokens.check_css(CSS, site_tokens()), [])

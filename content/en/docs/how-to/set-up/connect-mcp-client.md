@@ -33,7 +33,7 @@ includes yet ([Pricing](https://blowhorn.ai/pricing)), so a ready item
 is not held and your desktop app posts it on your own schedule.
 
 Once your plan includes it, what the assistant writes waits for a person
-([Approve posts an AI app wrote](/docs/how-to/publish/approve-ai-app-posts/)).
+([Approve held posts](/docs/how-to/publish/approve-ai-app-posts/)).
 No hosted tool publishes, approves, runs anything on demand or reads a
 secret. Have the assistant show you a draft before it writes. Send the
 `idempotencyKey` argument on `insertContentItem`, and
@@ -562,6 +562,6 @@ before you ask for one.
 - [How the MCP server keeps you in control](/docs/explanation/mcp-and-safety/) -
   how the server, the CLI and approvals fit together
 - [You are in control](/docs/explanation/youre-in-control/) -
-  approval modes, pauses, and every safety control in one place
+  approval, pauses, and every safety control in one place
 - [blowhorn-axi](/docs/reference/cli/blowhorn-axi/) - the agent
   CLI, for an assistant that runs shell commands instead of MCP

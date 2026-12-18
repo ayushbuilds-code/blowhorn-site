@@ -8,10 +8,11 @@
   shows data-done once the signup is saved. Only the wording changes
   between the states. Context: dict
     "toggle"  the button's label
+    "kind"    secondary for a sole card action (default), ghost alongside Download
     "note"    the caption under the field
     "done"    the confirmation download.js shows after a signup
     "page"    the page, for source_page */ -}}
-<p class="actions windows-notify-actions"><button class="button button-secondary windows-notify-toggle" type="button" id="windows-notify-toggle" hidden>{{ .toggle }}</button></p>
+<p class="actions windows-notify-actions"><button class="button button-{{ .kind | default "secondary" }} windows-notify-toggle" type="button" id="windows-notify-toggle" hidden>{{ .toggle }}</button></p>
             <form id="windows-notify-form" class="newsletter windows-notify" method="post" action="https://api.blowhorn.ai/api/waitlist" data-done="{{ .done }}">
               <label class="visually-hidden" for="windows-notify-email">Email address</label>
               <div class="newsletter-row">

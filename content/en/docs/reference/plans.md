@@ -12,12 +12,12 @@ features below.
 
 ## Team plan features
 
-Approval before publishing is a Team plan feature: with it, an agent's
-posts and actions (or everyone's) wait until a person approves them
-(see [Approval mode](/docs/reference/configuration/#approval-mode)). It is off until
-your organization's plan includes it, whatever `defaults.approval.mode`
-says, and the app shows **Require approval before publishing** in Posture
-switched off and unavailable. Prices and plans are at
+Approval before publishing is a Team plan feature: with it, what an
+account writes waits for approval unless that account holds the Decide
+Content Item Approvals permission (see [Approval before
+publishing](/docs/reference/configuration/#approval-before-publishing)). It is off until
+your organization's plan includes it, and the app shows
+**Require approval before publishing** in Posture switched off and unavailable. Prices and plans are at
 [blowhorn.ai/pricing](https://blowhorn.ai/pricing).
 
 Future packages will be priced by which platforms you automate and how

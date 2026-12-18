@@ -10,7 +10,7 @@
   "wire_body": "OpenCode reads AGENTS.md. Put the Blowhorn rules there, then set the bash permission map in opencode.json: reads run freely, writes ask, pause is always allowed.",
   "wire_file": "AGENTS.md",
   "wire_lang": "markdown",
-  "wire_code": "## Marketing with Blowhorn\n\n- Read state with --json: blowhorn schedule list, blowhorn content list --pending\n- Edit queue rows with blowhorn content upsert and pass --expected-fingerprint\n- Preview publishing with --dry-run; never trigger without asking\n- Emergency stop: blowhorn schedule pause --all --reason \"<why>\"",
+  "wire_code": "## Marketing with Blowhorn\n\n- Read state with --json: blowhorn schedule list, blowhorn content list --pending\n- Edit queue rows with blowhorn content save and pass --expected-fingerprint\n- Preview publishing with --dry-run; never trigger without asking\n- Emergency stop: blowhorn schedule pause --all --reason \"<why>\"",
   "extra_file": "opencode.json",
   "extra_lang": "json",
   "extra_code": "{\n  \"permission\": {\n    \"bash\": {\n      \"blowhorn schedule list*\": \"allow\",\n      \"blowhorn content list*\": \"allow\",\n      \"blowhorn schedule pause*\": \"allow\",\n      \"blowhorn post*\": \"ask\",\n      \"*\": \"ask\"\n    }\n  }\n}",
@@ -20,7 +20,7 @@
     "Explain why row 7 did not run.",
     "Pause row 12 only, the rest of the schedule keeps going."
   ],
-  "commands": "blowhorn schedule list --due-only --profile all --json\nblowhorn schedule why 7 --json\nblowhorn schedule pause --row 12 --reason \"copy under review\"\nblowhorn schedule resume --row 12",
+  "commands": "blowhorn schedule list --due-only --profile all --json\nblowhorn schedule why 7 --json\nblowhorn schedule pause --activity 12 --reason \"copy under review\"\nblowhorn schedule resume --activity 12",
   "commands_lang": "bash",
   "uses": [
     {
@@ -33,7 +33,7 @@
     },
     {
       "t": "One row at a time",
-      "b": "schedule pause --row N parks a single job on every computer while the rest of the launch keeps moving."
+      "b": "schedule pause --activity N parks a single job on every computer while the rest of the launch keeps moving."
     }
   ],
   "faq": [

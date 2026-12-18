@@ -10,7 +10,7 @@ A content item is what the owning service persists for one queued post, and what
 
 Each item carries a row number, unique across the live content items of the organization, assigned by the server on insert. Each item also carries a fingerprint: a hex digest the server computes over the item's canonical values (`data`, `profile`, `rowNumber` and, when set, `rulesOfEngagement` and `mediaAssetIds`), typed so null, empty string, zero, and false differ. An item without those fields hashes exactly as it did before they existed.
 
-Updates are conditional on the fingerprint the writer read: `content upsert --activity N --expected-fingerprint <fingerprint>` is refused when the fingerprint no longer matches, so a stale write is refused rather than silently applied.
+Updates are conditional on the fingerprint the writer read: `content save --activity N --expected-fingerprint <fingerprint>` is refused when the fingerprint no longer matches, so a stale write is refused rather than silently applied.
 
 ## Rules of engagement
 
@@ -20,7 +20,7 @@ An item may carry its own rules of engagement, which can only tighten.
 
 An item may name uploaded files in `mediaAssetIds`: at most 20 distinct ids of `ready` media assets of the organization, in posting order. Ids only, never addresses. The server checks each id when the item is written; the app checks each again when it posts the item, because an asset can expire or be deleted in between. How the app attaches them, and why a row can fail on them, is in [Media assets on a post](/docs/reference/content-queue/#media-assets-on-a-post).
 
-The app's own writes (`content upsert`, and the post run's write-back of `Date Promoted`) never send `mediaAssetIds`, so they keep the stored list.
+The app's own writes (`content save`, and the post run's write-back of `Date Promoted`) never send `mediaAssetIds`, so they keep the stored list.
 
 ## Threads
 
@@ -32,11 +32,11 @@ A thread is one chain of content items under one root: the root, then its replie
 
 Writing a chain:
 
-- Your Blowhorn account no longer takes the thread links on a write: `threadId`, `replyToId` and `threadIndex` are no longer part of the content item payload, and a write that carries them is refused. A `blowhorn content upsert` that names a chain is refused before anything is sent, with a sentence naming the dropped fields and the flags to leave off. The rules below are what the flags are still checked against first.
-- Upsert accepts a thread identity on create only (`blowhorn content upsert --thread-id <root id> --reply-to-id <parent id> --thread-index <n>`). `threadIndex` is required exactly when `threadId` is given and is at least 1; `replyToId` requires `threadId`.
+- Your Blowhorn account no longer takes the thread links on a write: `threadId`, `replyToId` and `threadIndex` are no longer part of the content item payload, and a write that carries them is refused. A `blowhorn content save` that names a chain is refused before anything is sent, with a sentence naming the dropped fields and the flags to leave off. The rules below are what the flags are still checked against first.
+- `content save` accepts a thread identity on create only (`blowhorn content save --thread-id <root id> --reply-to-id <parent id> --thread-index <n>`). `threadIndex` is required exactly when `threadId` is given and is at least 1; `replyToId` requires `threadId`.
 - A field named in both spellings (`threadId` and `thread_id`, and the same for the other two) with different values is refused too, so a caller typo cannot silently win; the same value in both spellings is accepted.
 - An update carrying thread fields is refused unless they equal what is already stored.
-- A chain is written root first: the root's upsert returns the id its replies name as `threadId`.
+- A chain is written root first: saving the root returns the id its replies name as `threadId`.
 
 Reading a chain:
 

@@ -52,7 +52,7 @@ One activity can opt itself out while the account stays on: set
 `visibility=private` in that activity's Params. From the command line:
 
 ```bash
-blowhorn schedule upsert --activity 7 --payload '{"Params":"visibility=private"}' --json
+blowhorn schedule save --activity 7 --payload '{"Params":"visibility=private"}' --json
 ```
 
 In the app, open the activity and add `visibility=private` to its raw

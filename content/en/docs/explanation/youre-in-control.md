@@ -151,46 +151,42 @@ the run. The rate caps, the one-at-a-time lock, the single send click
 and the refusal to solve a CAPTCHA are built in, not flags an agent can
 drop.
 
-Approval mode is the control built for this case, and it is a Team plan
-feature: it holds only while your organization's plan includes approval
-before publishing. No plan includes it yet, so for now the mode stays
-`off` whatever you set, and the app shows **Require approval before
+What an agent may publish is decided by the account it uses, not by
+Blowhorn guessing that it is an agent. Approval before publishing is the
+control for this, and it is a Team plan feature. No plan includes it yet,
+so for now nothing is held, and the app shows **Require approval before
 publishing** switched off and unavailable. Until then, keep an agent on
 dry run and on jobs that work the queue, and use pause.
 
-On a plan that includes it, set `defaults.approval.mode` to `agent` and an
-agent can draft and queue all day, but it cannot make anything publish on
-its own. Activities it writes are stored unapproved whatever it asked for,
-and actions that publish without an activity - a one-off `follow`, an
-invitation, a connection request, an acceptance, a `post --message`, a
-confirmed Slack send - are refused with a sentence pointing at the queue.
+On a plan that includes it, an account that does not hold the Decide
+Content Item Approvals permission can draft and queue all day, but it
+cannot make anything publish on its own. Activities it writes are stored
+unapproved whatever it asked for, and actions that publish without an
+activity - a one-off `follow`, an invitation, a connection request, an
+acceptance, a `post --message`, a confirmed Slack send - are refused with
+a sentence pointing at the queue. The same holds for a person, a script
+or an agent using that account. An account that holds the permission is
+not held, so give an agent an account without it.
 
-You approve from the queue with `blowhorn content approve <activity>`, or
-with the approve control beside a waiting activity in the app, which runs
-the same verb; either way it records your name and the time in the
-activity's `Approved by` column. An agent cannot approve its own work:
-`content approve` refuses an agent caller outright, in every mode. Set the
-mode to `all` and the same holding applies to every writer, you included;
-leave it `off` and the queue works the way it always has, with `Approved?`
-as the writer's own word.
+Someone who holds the permission approves from the queue with
+`blowhorn content approve <activity>`, or with the approve control beside
+a waiting activity in the app, which runs the same verb. Either way it
+records their name and the time in the activity's `Approved by` column.
 
-Blowhorn counts a caller as an agent when it is marked
-`BLOWHORN_ACTOR=agent`, when the run is the scheduler's, or when no
-terminal is attached; you at a terminal, or in the app, count as a
-person. Jobs you schedule are your standing instructions and run as you
-set them up - which is why creating one is held to the same rule. A job
-that publishes on its own (a follow, an invitation, a connection
-request, an acceptance, a comment carrying its target and message, a
-post set to amplify) cannot be created by an agent under `agent`, or by
-anyone under `all`. Neither can a change to such a job's profile,
-platform or timing.
+Jobs you schedule are your standing instructions and run as you set them
+up - which is why creating one is held to the same rule. An account
+without the permission cannot create a job that publishes on its own (a
+follow, an invitation, a connection request, an acceptance, a comment
+carrying its target and message, a post set to amplify), or change such a
+job's profile, platform or timing.
 
 An agent that connects over MCP gets the same dry-run-first rule from
 the server itself: the [MCP server](/docs/reference/mcp-server/) runs
-every changing tool with `--dry-run` unless the call confirms it. It
-marks every call as an agent call, whatever its own environment
-says, so the approval mode above applies to them on a plan that includes it. A confirmed MCP call is still an agent call, not a person's
-approval in the app: it cannot approve its own queued work.
+every changing tool with `--dry-run` unless the call confirms it. Each
+call acts with the account signed in on the computer, so the rule above
+applies to it like any other command. A confirmed call can do whatever
+that account can, approving a draft included, so confirm only what you
+have read.
 
 The hosted server at `https://mcp.blowhorn.ai` is different. It serves 37
 tools at Cloud 1.0.416 and later, 27 reads and ten writes. Its writes
@@ -203,10 +199,14 @@ cannot write. No hosted tool approves, publishes or reads a secret.
 Until your plan includes approval before publishing, what an AI app
 writes is not held for approval: what it marks ready goes out on your
 own schedule, and what it leaves unmarked waits as a draft. Once your
-plan includes it, what an AI app writes waits in the desktop app's
-**Held for approval** list until a person approves it
-([Approve posts an AI app wrote](/docs/how-to/publish/approve-ai-app-posts/)).
-A daily cap per organization limits what AI apps create
+plan includes it, what anyone without the **Decide Content Item
+Approvals** permission writes waits in the desktop app's **Held for
+approval** list until someone who has it approves it. That test is the
+permission alone, not whether a person or an AI app wrote it, and an AI
+app's connection never carries the permission
+([Approve held posts](/docs/how-to/publish/approve-ai-app-posts/)).
+Your plan also sets how many items your organization may create each
+day, counting everyone's, AI apps' included
 ([How the MCP server keeps you in
 control](/docs/explanation/mcp-and-safety/#the-hosted-server)).
 
@@ -219,8 +219,8 @@ control](/docs/explanation/mcp-and-safety/#the-hosted-server)).
 | Dry run | Walks a run without publishing, following or writing | `--dry-run` on every action command; `defaults.dry_run`; dry fire in the app, its default in Posture | [Configuration](/docs/reference/configuration/), [`blowhorn post`](/docs/reference/post/) |
 | Check the queue | Lists what a run would do, opening nothing | `blowhorn post --check-queue` | [`blowhorn post`](/docs/reference/post/) |
 | Approval gate | Only approved activities are published | The `Approved?` column of each content activity | [Content queue](/docs/reference/content-queue/) |
-| Approval mode | On the Team plan: an agent's activities and ad-hoc actions - or everyone's, under `all` - wait for a person's approval; the approval records who and when. Off until your plan includes it | `defaults.approval.mode` (`off`, `agent`, `all`); **Require approval before publishing** in Posture; `blowhorn content approve`; `BLOWHORN_ACTOR` marks an agent caller | [Configuration](/docs/reference/configuration/#approval-mode) |
-| Held for approval | On a plan that includes approval before publishing: what an AI app writes through the hosted server waits until a person approves or denies it. Approving lifts the hold only; a draft stays a draft. AI apps can't decide | Home's **Needs you**, **Review N held posts**; `blowhorn approvals list`, `approve` and `deny` | [Approve posts an AI app wrote](/docs/how-to/publish/approve-ai-app-posts/) |
+| Approval before publishing | On the Team plan: what an account writes, and its ad-hoc actions, wait for approval unless the account holds the Decide Content Item Approvals permission; the approval records who and when. Off until your plan includes it | Your account's permissions; **Require approval before publishing** in Posture; `blowhorn content approve` | [Configuration](/docs/reference/configuration/#approval-before-publishing) |
+| Held for approval | On a plan that includes approval before publishing: what anyone without the Decide Content Item Approvals permission writes, an AI app included, waits until someone who has it approves or denies it. Approving lifts the hold only; a draft stays a draft. AI apps can't decide | Home's **Needs you**, **Review N held posts**; `blowhorn approvals list`, `approve` and `deny` | [Approve held posts](/docs/how-to/publish/approve-ai-app-posts/) |
 | Pause (Off duty in the app) | Stops new claims on this computer, the whole fleet, or one scheduled order | `blowhorn schedule pause`, with `--all` or `--activity`; the rail's duty toggle, Home's Fleet card, an order's duty switch on its row, and the popover | [Pause and resume posting](/docs/how-to/schedule/pause/) |
 | Stop everything | Raises the all-computers pause and ends runs already in progress at their next safe point, on every computer; without `--all` it stops this computer only | `blowhorn stop --all`; `blowhorn stop --resume` lifts it | [Pause and resume posting](/docs/how-to/schedule/pause/) |
 | Quiet hours | The automatic pause: holds due scheduled activities inside a named window, in your time zone or a profile's own; they run when the window ends | `defaults.quiet_hours` and `defaults.quiet_hours_tz`; Posture in the app; a profile's Quiet Hours setting for its own activities | [Pause and resume posting](/docs/how-to/schedule/pause/), [Configuration](/docs/reference/configuration/) |

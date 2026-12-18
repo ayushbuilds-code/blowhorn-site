@@ -157,20 +157,12 @@ jobs:
 
       # The contract suite runs against the Rust engine only (run.py passes
       # CONTRACT_ENGINES=rust to make cli-rust-tests, matching the product's
-      # ci.yml). The checkout venv is still required: the front door still
-      # starts Python for remaining hand-offs, and a case that names the
-      # interpreter (the service dry runs print <checkout>/venv/bin/python)
-      # expects the checkout's own virtualenv, as the harness's "no virtualenv
-      # in the checkout" refusal says. So the engine dependencies go into
-      # product/venv, not the runner's Python.
+      # ci.yml). The product has no Python engine and no Python requirements
+      # any more, so this job builds no venv: Python here runs
+      # only this repository's own scripts (run.py).
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.14"
-
-      - name: Install the product's Python engine dependencies
-        run: |
-          python -m venv product/venv
-          product/venv/bin/python -m pip install --disable-pip-version-check -r product/engine/requirements-dev.txt
 
       # rustup itself, if this image does not already have it. The toolchain
       # (and rustfmt, clippy, wasm32) is the one product/engine/rust/rust-toolchain.toml
@@ -202,12 +194,7 @@ jobs:
         timeout-minutes: 5
         run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends age >/dev/null
 
-      # The parity tests (product engine/rust/service/tests/common/mod.rs) run the
-      # Python engine with a cleared environment, so they need an absolute
-      # interpreter path: the checkout's virtualenv above.
       - name: Rust suite (output withheld)
-        env:
-          BLOWHORN_PARITY_PYTHON: ${{ github.workspace }}/product/venv/bin/python
         run: make product-ci SUITE=rust PRODUCT_DIR=product PRODUCT_CI_LOG="$RUNNER_TEMP/product-ci/rust.log" PRODUCT_CI_ENCRYPTED_DIR="$RUNNER_TEMP/product-ci-encrypted"
 
       # The age ciphertext of the failed suite's log, nothing else (run.py).

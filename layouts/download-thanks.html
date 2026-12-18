@@ -7,8 +7,8 @@
   illustrations are HTML and SVG, decorative (aria-hidden): each step's caption
   carries the meaning. Not indexed and not in the sitemap. */ -}}
 {{ define "main" }}
-    {{- $dmgName := printf "Blowhorn-%s-mac-universal.dmg" site.Data.download.version }}
-    {{- $dmg := printf "https://github.com/blowhorn-ai/blowhorn-site/releases/download/v%s/%s" site.Data.download.version $dmgName }}
+    {{- $dmgName := printf "Blowhorn-%s-mac-universal.dmg" hugo.Data.download.version }}
+    {{- $dmg := printf "https://github.com/blowhorn-ai/blowhorn-site/releases/download/v%s/%s" hugo.Data.download.version $dmgName }}
     {{- $cws := "https://chromewebstore.google.com/detail/fcflpiagmpcfifgknledeknedfopnapf" }}
     {{- $icon := "assets/brand/logo/blowhorn-app-icon.svg" | relURL }}
     {{- $cursor := `<svg class="mini-cursor" viewBox="0 0 16 22" aria-hidden="true" focusable="false"><path d="M1.5 1.5v16.2l4.1-3.9 2.6 6.1 3-1.3-2.6-6h5.9z" /></svg>` | safeHTML }}
@@ -74,7 +74,7 @@
           </li>
         </ol>
 
-        {{- with site.Data.tells.thanks }}
+        {{- with hugo.Data.tells.thanks }}
         <div class="tells-thanks">
           <img class="tells-thanks-logo" src="{{ "assets/brand/logo/tells/tells-icon.svg" | relURL }}" alt="" width="96" height="96" loading="lazy">
           <p>{{ .text }}</p>

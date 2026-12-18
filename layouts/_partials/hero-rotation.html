@@ -7,7 +7,7 @@
   visual), mode and intervalSeconds. Fails the build when rotation.ids names an
   unknown variant or when default is not in the rotation. Mode and interval
   are schema-checked; this partial only resolves ids. See docs/hero-variants.md. */ -}}
-{{- $data := site.Data.hero -}}
+{{- $data := hugo.Data.hero -}}
 {{- $cfg := $data.rotation -}}
 {{- $ids := slice -}}
 {{- with $cfg.ids }}{{ $ids = . }}{{ else }}{{ range $data.variants }}{{ $ids = $ids | append .id }}{{ end }}{{ end -}}

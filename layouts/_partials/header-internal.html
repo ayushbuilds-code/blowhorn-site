@@ -35,3 +35,14 @@
     </nav>
   </div>
 </header>
+<script>
+/* The links wrap under the brand on narrow screens, so the sticky header's
+   height varies; keep in-page anchors clear of its real height. */
+(function () {
+  var h = document.querySelector('.site-header');
+  if (!h || !window.ResizeObserver) return;
+  new ResizeObserver(function () {
+    document.documentElement.style.scrollPaddingTop = h.offsetHeight + 'px';
+  }).observe(h);
+})();
+</script>

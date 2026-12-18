@@ -24,8 +24,7 @@ From the root of the checkout:
 export PATH="$HOME/.local/bin:$PATH"
 ```
 
-The installer creates a virtualenv at `./venv`, installs the requirements,
-builds the `blowhorn` command from the checkout's Rust sources (it needs Rust
+The installer builds the `blowhorn` command from the checkout's Rust sources (it needs Rust
 through [rustup](https://rustup.rs) first; the installer names the command
 that adds the right version if it is missing), and writes a `blowhorn`
 launcher to `~/.local/bin`. It downloads no browser:

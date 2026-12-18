@@ -17,7 +17,7 @@ lint and the tests of the scripts that read a workflow file run in
 
 1. It installs the pinned toolchain: Go from [`go.mod`](../go.mod) (Hugo
    fetches Docsy as a Hugo module), Node.js from [`.nvmrc`](../.nvmrc), and
-   Hugo extended and postcss from [`package.json`](../package.json) with
+   Hugo extended, postcss and Dart Sass (`sass-embedded`) from [`package.json`](../package.json) with
    `npm ci`. The checkout has full history so each page's last-modified date
    (sitemap, `llms-full.txt`) comes from git.
 2. `make test-scripts-site` runs the unit tests for the site scripts below.
@@ -45,7 +45,8 @@ lint and the tests of the scripts that read a workflow file run in
      ([`check-site-contract.py`](../.github/scripts/check-site-contract.py)).
 4. On `master` only (a push or a manual run), `public/` is uploaded as
    `site-production-build`. Pull request checks do not upload this artifact.
-5. After the checks pass, the `deploy` job downloads that exact build and
+5. After the checks pass, the `deploy` job downloads that exact build,
+   [verifies its security files](security-headers.md#securitytxt), and
    publishes it to `gh-pages` with `peaceiris/actions-gh-pages`. The job has
    `contents: write`, sets `CNAME` to `blowhorn.ai`, and adds `.nojekyll`.
    `keep_files: true` preserves `pr-preview/` when production is updated.
@@ -427,6 +428,10 @@ make docs-sync REF=master   # or a tag, branch or SHA
 make check                  # what the sync pull request runs
 ```
 
+The public home page uses a smaller brand stylesheet without the action-matrix
+and resources layouts. Keep those styles in the full bundle for other pages;
+if the home page starts using either layout, include its styles there too.
+
 Before a visual change ships, build for production and serve `public/`, then
 take screenshots at 390, 820 and 1440 px wide in both colour schemes and
 confirm there is no horizontal scroll from 320 to 1440 px. With
@@ -757,12 +762,13 @@ own after a change to anything the internal build is made from:
   that secret is empty. A newer matching push cancels a hook run still in
   progress, and the newer run sends its own SHA.
 
-  The hook's path list is kept by hand, apart from the mounts here, and on
-  blowhorn `master` it does not name every mounted folder. A merge that
-  touches only folders missing from it, or any merge while the hook does not
-  run, waits for the poll above (about 15-45 minutes). When the internal build
-  mounts a new blowhorn folder, add it to the hook's `on.push.paths` in
-  blowhorn as well as to the sparse checkout and the poll here.
+  The hook's path list matches the folders the internal build mounts, and it
+  must be kept in step with them. The list is kept by hand, apart from the
+  mounts here. When the internal build mounts a new blowhorn folder, add it to
+  the hook's `on.push.paths` in blowhorn as well as to the sparse checkout and
+  the poll here. A list that falls out of step leaves a merge touching only the
+  unlisted folders to wait for the poll above (about 15-45 minutes), and any
+  merge waits that way while the hook does not run.
 
   Any other client with a token that can dispatch on this repository sends
   the same event, with `blowhorn_ref` a SHA or `master` (the default):

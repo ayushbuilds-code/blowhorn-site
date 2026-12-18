@@ -237,3 +237,211 @@ test("assets/css/resources.css styles .category-tab[aria-pressed='true']", () =>
   assert.doesNotMatch(css, /\.category-tab\[aria-selected="true"\]/,
     "CSS must not retain obsolete .category-tab[aria-selected='true']");
 });
+
+function createSearchEnvironment(cardConfigs, chipSlugs = []) {
+  const cards = cardConfigs.map((cfg) => createMockElement("li", { "data-card": "", ...cfg }));
+  const chips = chipSlugs.map((slug) =>
+    createMockElement("button", {
+      type: "button",
+      class: "tag-chip",
+      "data-tag-chip": slug,
+      "aria-pressed": "false",
+    })
+  );
+
+  const search = createMockElement("input", {
+    type: "search",
+    "data-collection-search": "",
+  });
+  search.value = "";
+  search.typeValue = (val) => {
+    search.value = val;
+    if (search.listeners["input"]) {
+      search.listeners["input"].forEach((fn) => fn({ target: search }));
+    }
+  };
+
+  const grid = createMockElement("ul", {
+    "data-collection-grid": "",
+    "data-collection-noun": "videos",
+  });
+  grid.querySelectorAll = (sel) => (sel === "[data-card]" ? cards : []);
+
+  const status = createMockElement("p", { "data-collection-status": "" });
+
+  const window = {
+    location: { hash: "", pathname: "/resources/videos/" },
+    history: { replaceState: () => {} },
+    blowhornCardDeal: () => {},
+  };
+
+  const document = {
+    querySelector: (sel) => {
+      if (sel === "[data-collection-grid]") return grid;
+      if (sel === "[data-video-dialog]") return null;
+      if (sel === "[data-collection-search]") return search;
+      if (sel === "[data-collection-status]") return status;
+      return null;
+    },
+    querySelectorAll: (sel) => {
+      if (sel === "[data-category-tab]") return [];
+      if (sel === "[data-tag-chip]") return chips;
+      if (sel === "[data-play-video]") return [];
+      return [];
+    },
+  };
+
+  vm.runInNewContext(source, {
+    window,
+    document,
+    location: window.location,
+    history: window.history,
+    Array,
+    Object,
+    JSON,
+  });
+
+  return { cards, chips, search, status };
+}
+
+test("search normalizes spaces and hyphens interchangeably for tags and titles", () => {
+  const env = createSearchEnvironment(
+    [
+      {
+        "data-category": "features",
+        "data-tags": "overview desktop-app",
+        "data-search": "beyond the api platform apis overview desktop-app",
+      },
+      {
+        "data-category": "comparisons",
+        "data-tags": "compare",
+        "data-search": "blowhorn vs buffer cloud sync compare",
+      },
+      {
+        "data-category": "articles",
+        "data-tags": "in-product-intelligence",
+        "data-search": "reading your results in-product-intelligence",
+      },
+    ],
+    ["desktop-app"]
+  );
+
+  // Space-separated display name matches hyphenated tag slug
+  env.search.typeValue("Desktop app");
+  assert.deepEqual(
+    env.cards.map((c) => !c.hidden),
+    [true, false, false]
+  );
+  assert.equal(env.status.textContent, "1 of 3 videos shown");
+
+  // Hyphenated slug matches the same card
+  env.search.typeValue("desktop-app");
+  assert.deepEqual(
+    env.cards.map((c) => !c.hidden),
+    [true, false, false]
+  );
+
+  // Extra whitespace and mixed case/hyphens still match
+  env.search.typeValue("  Desktop -  APP  ");
+  assert.deepEqual(
+    env.cards.map((c) => !c.hidden),
+    [true, false, false]
+  );
+
+  // Hyphenated query matches space-separated words in copy
+  env.search.typeValue("cloud-sync");
+  assert.deepEqual(
+    env.cards.map((c) => !c.hidden),
+    [false, true, false]
+  );
+
+  // Space-separated custom tag label matches hyphenated slug
+  env.search.typeValue("Product intelligence");
+  assert.deepEqual(
+    env.cards.map((c) => !c.hidden),
+    [false, false, true]
+  );
+
+  // Non-matching query hides all cards
+  env.search.typeValue("nonexistent-topic");
+  assert.deepEqual(
+    env.cards.map((c) => !c.hidden),
+    [false, false, false]
+  );
+  assert.equal(env.status.textContent, "0 of 3 videos shown");
+
+  // Clearing search restores all cards
+  env.search.typeValue("   ");
+  assert.deepEqual(
+    env.cards.map((c) => !c.hidden),
+    [true, true, true]
+  );
+  assert.equal(env.status.textContent, "");
+});
+
+test("published videos: 'Desktop app', 'desktop-app', and the Desktop app tag return the same four videos", () => {
+  const videosDir = new URL("../../content/en/resources/videos/", import.meta.url);
+  const videoFiles = [];
+
+  function walk(dirUrl) {
+    for (const entry of fs.readdirSync(dirUrl, { withFileTypes: true })) {
+      const entryUrl = new URL(entry.name + (entry.isDirectory() ? "/" : ""), dirUrl);
+      if (entry.isDirectory()) {
+        walk(entryUrl);
+      } else if (entry.name.endsWith(".md") && entry.name !== "_index.md") {
+        videoFiles.push(entryUrl);
+      }
+    }
+  }
+  walk(videosDir);
+
+  const published = [];
+  for (const fileUrl of videoFiles) {
+    const raw = fs.readFileSync(fileUrl, "utf8");
+    const fmMatch = raw.match(/^---\n([\s\S]*?)\n---/);
+    if (!fmMatch) continue;
+    const fm = fmMatch[1];
+    if (/^draft:\s*true\b/m.test(fm)) continue;
+
+    const title = (fm.match(/^title:\s*(.+)$/m)?.[1] || "").replace(/^["']|["']$/g, "");
+    const description = (fm.match(/^description:\s*(.+)$/m)?.[1] || "").replace(/^["']|["']$/g, "");
+    const tagsRaw = fm.match(/^tags:\s*\[([^\]]*)\]/m)?.[1] || "";
+    const tags = tagsRaw
+      .split(",")
+      .map((t) => t.trim().replace(/^["']|["']$/g, ""))
+      .filter(Boolean);
+
+    // Mirror layouts/_partials/video-card.html data-tags and data-search
+    published.push({
+      title,
+      "data-category": "videos",
+      "data-tags": tags.join(" "),
+      "data-search": `${title} ${description} ${tags.join(" ")}`.toLowerCase(),
+    });
+  }
+
+  const env = createSearchEnvironment(published, ["desktop-app"]);
+  const visibleTitles = () =>
+    env.cards
+      .map((card, i) => (!card.hidden ? published[i].title : null))
+      .filter(Boolean)
+      .sort();
+
+  // 1. Clicking the Desktop app tag chip
+  env.chips[0].click();
+  const byTag = visibleTitles();
+  assert.equal(byTag.length, 4, `Expected 4 videos for Desktop app tag, got: ${JSON.stringify(byTag)}`);
+
+  // Reset tag chip
+  env.chips[0].click();
+
+  // 2. Searching "desktop-app"
+  env.search.typeValue("desktop-app");
+  const byHyphen = visibleTitles();
+  assert.deepEqual(byHyphen, byTag, '"desktop-app" search must match Desktop app tag');
+
+  // 3. Searching "Desktop app"
+  env.search.typeValue("Desktop app");
+  const bySpace = visibleTitles();
+  assert.deepEqual(bySpace, byTag, '"Desktop app" search must match Desktop app tag');
+});

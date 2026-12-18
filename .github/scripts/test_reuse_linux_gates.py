@@ -118,8 +118,18 @@ class WorkflowWiringTest(unittest.TestCase):
         self.assertIn("needs.validate.outputs.mode == 'developer-id'", self.TEXT)
         self.assertIn("needs.reuse-gates.outputs.reuse != 'true'", self.TEXT)
 
-    def test_the_signed_job_still_waits_on_a_skipped_gate_but_not_a_failed_one(self):
-        self.assertEqual(self.TEXT.count("!cancelled() && !failure()"), 1)
+    def test_both_mac_jobs_build_after_a_skipped_gate_but_not_a_failed_one(self):
+        # Oracle: run 49240545375, an adhoc effort 1 build whose Mac job had no status function, so
+        # the Linux gates that effort skips skipped the build too and the run went green with no DMG.
+        import yaml
+        jobs = yaml.safe_load(self.TEXT)["jobs"]
+        for job_id, mode in (("build-mac-adhoc", "adhoc"), ("build-mac-signed", "developer-id")):
+            with self.subTest(job=job_id):
+                job = jobs[job_id]
+                self.assertIn("linux-green", job["needs"])
+                self.assertEqual(job["if"], f"${{{{ !cancelled() && !failure() && needs.validate.outputs.mode == '{mode}' }}}}")
+                mac = next(step for step in job["steps"] if str(step.get("uses", "")).startswith("./.github/actions/build-dmg-mac"))
+                self.assertEqual(mac["with"]["effort"], "${{ needs.validate.outputs.effort }}")
 
 
 if __name__ == "__main__":

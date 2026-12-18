@@ -94,7 +94,7 @@ These settings are rejected on a non-YouTube activity. This payload is
 refused:
 
 ```bash
-blowhorn content upsert --payload '{"Platform":"LinkedIn","Profile":"your-profile","Message Text":"Hello from the launch.","Visibility":"private","Approved?":"yes"}'
+blowhorn content save --payload '{"Platform":"LinkedIn","Profile":"your-profile","Message Text":"Hello from the launch.","Visibility":"private","Approved?":"yes"}'
 ```
 
 The refusal names the setting: `Visibility is a YouTube setting; a
@@ -105,22 +105,20 @@ platform.
 ## Approval
 
 `Approved?` is the gate, and `draft` is what an unapproved activity reads
-as. Who may set it is a policy - approval mode, `defaults.approval.mode`
-(see [Configuration](/docs/reference/configuration/#approval-mode)). Approval mode is a
-Team plan feature: until your plan includes approval before publishing,
-the mode is `off` whatever it is set to, and whoever writes an activity
-sets its `Approved?`. Activities that already wait stay waiting until a
-person approves them. With `agent` or `all` in force, a
-held caller's activity is stored with `Approved?` unset whatever its
-payload asked, and waits like any other draft. A run never picks it up:
+as. Whoever writes an activity sets its `Approved?`, except on a plan that
+includes approval before publishing (a Team plan feature no plan includes
+yet). There, an account that does not hold the Decide Content Item
+Approvals permission has its activities stored with `Approved?` unset,
+whatever the payload asked (see [Approval before
+publishing](/docs/reference/configuration/#approval-before-publishing)). A held activity
+waits like any other draft. A run never picks it up:
 `get_posts_to_process` reads `yes` and `true` as approved and everything
 else - `no`, blank, anything - as not approved.
 
-`blowhorn content approve <activity>` is the person's door: it sets
-`Approved?` and writes the `Approved by` record. The desktop app's
-Content screen runs the same verb from the approve control beside a
-waiting activity - the app's calls run as the person at it, so the
-record is the same either way. The record names the approver's signed-in
+`blowhorn content approve <activity>` sets `Approved?` and writes the
+`Approved by` record. The desktop app's Content screen runs the same
+verb from the approve control beside a waiting activity, so the record is
+the same either way. The record names the approver's signed-in
 identity from the cloud session cache when there is one, else the local
 user name, with the time. The desktop app shows an email there as the
 display name of the profile whose person has that email, and shows no name
@@ -129,8 +127,8 @@ when no profile matches; the stored record is unchanged.
 The record is a record, not a claim: no payload
 can set it, editing an approved activity keeps it, un-approving an
 activity clears it, and approving an already-approved or missing activity
-is refused. An agent-signalled caller is refused by the command itself,
-in every mode: approval is a person's act.
+is refused. On a plan that includes approval before publishing, so is an
+account that does not hold the permission.
 
 ### Two gates
 
@@ -140,10 +138,11 @@ An activity is posted only when both of these say yes:
    the approve control set). An activity that is not is a `draft`.
 2. **Not held for approval.** Your Blowhorn account holds an activity for
    approval when it was written under a policy that requires approval -
-   for example, an AI app's write when your plan includes approval before
-   publishing. Until someone with the right to decide approves it (in the
+   for example, a write by anyone without the Decide Content Item
+   Approvals permission, an AI app included, when your plan includes
+   approval before publishing. Until someone with the right to decide approves it (in the
    desktop app's **Held for approval** list, or with `blowhorn approvals
-   approve`; see [Approve posts an AI app wrote](/docs/how-to/publish/approve-ai-app-posts/)),
+   approve`; see [Approve held posts](/docs/how-to/publish/approve-ai-app-posts/)),
    a marked-ready activity reads as `held` and no run picks it up.
    Approving lifts the hold only: a draft stays a draft. An
    activity your account never held, and any activity read from an
@@ -167,7 +166,7 @@ sends the activity back exactly as stored with only those values changed.
 | unread | Clicked, outcome not read: the sending control was clicked and no confirmation was read back. Not pending again, and not done. "Date Promoted" carries `clicked, outcome not read` and no promotion link is written |
 | draft | Not marked ready: `Approved?` is not `yes` |
 | held | Marked ready, and held for approval in your Blowhorn account; posted once it is approved there |
-| invalid | Refused: an unresolvable profile, a blank profile, an unparseable date, an overlong HN title. A stored "Promote On" that cannot be read as a time makes only that activity invalid - `content list --json` gives the reason in its `problem` and the rest of the queue is read and posted as usual. Fix it with `content upsert --activity N` and a good time, or delete it; `content approve` refuses it until then |
+| invalid | Refused: an unresolvable profile, a blank profile, an unparseable date, an overlong HN title. A stored "Promote On" that cannot be read as a time makes only that activity invalid - `content list --json` gives the reason in its `problem` and the rest of the queue is read and posted as usual. Fix it with `content save --activity N` and a good time, or delete it; `content approve` refuses it until then |
 | unsupported | Names a platform no command in scope acts on |
 
 Clearing an unread activity's "Date Promoted" tries the activity again. Neither a
@@ -176,6 +175,8 @@ retry nor a drop is a run's to decide: the run records, you decide.
 ## Threads
 
 Activities that answer one another form a thread: one root, then its replies in order. The Activity screen groups each thread under its root, with a `thread · N` line you can expand and collapse. The root carries no thread fields; a reply names the root, the activity it answers, and its position from 1. The fields are set when the activity is created and never change afterwards. See [Content item contract](/docs/reference/content-item-contract/).
+
+A post run publishes a reply as a reply to its parent's post, on the link recorded for the posting profile, never as a post of its own. Until the parent has that link, the reply is held: nothing is sent, the run prints the reason and counts it under Held ("held (waiting for its parent)" in the summary), and it stays queued for a later run. The reason says whether the parent has not posted for this profile yet, was clicked with its outcome never read, or is not in your content. A parent posted earlier in the same run counts, so a root and its replies due together go out in order. A dry run (`--dry-run`) records no link, so it shows such a reply held even when its parent would post in the same run.
 
 ## Related
 

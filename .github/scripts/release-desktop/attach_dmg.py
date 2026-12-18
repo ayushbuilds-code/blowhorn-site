@@ -13,6 +13,12 @@ Mac runner). A prerelease (a version with a hyphen) publishes the draft
 without a tarball, because the stable Homebrew cask is never pointed at
 a prerelease. Nothing is ever uploaded to a published site release, and
 the tarball is never uploaded to the private product repository.
+
+--windows-dir, when given, is a folder that stage_cut_windows.py staged and
+verified: the Windows preview installer Blowhorn-<version>-x64-setup.exe, its
+.sha256 and Blowhorn-Preview.cer. The three go on the public draft before it
+is published, and each is read back by digest and size. Without it the
+public release carries the Mac build only, as before.
 """
 
 from __future__ import annotations
@@ -28,7 +34,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "build-dmg"))
+sys.path.insert(0, str(HERE.parent / "publish-dmg"))
 from manifest import parse_manifest  # noqa: E402
+import windows  # noqa: E402
 
 PRODUCT_REPO = "blowhorn-ai/blowhorn"
 SITE_REPO = "blowhorn-ai/blowhorn-site"
@@ -106,6 +114,21 @@ def _write_sha256sums(directory: Path, entries: list[tuple[str, str]]) -> Path:
     return path
 
 
+def windows_assets(folder: Path, version: str) -> list[tuple[Path, str]]:
+    """The staged installer, its .sha256 and the certificate, each with its sha256, once they check out."""
+    try:
+        exe, digest = windows.check_files(folder, version)
+        windows.check_signer(exe)
+    except windows.WindowsError as error:
+        raise AttachError(f"Windows preview: {error}") from None
+    sha_file = exe.with_name(exe.name + ".sha256")
+    return [
+        (exe, digest),
+        (sha_file, sha256_of(sha_file)),
+        (windows.CERT, windows.sha256_file(windows.CERT)),
+    ]
+
+
 def attach(
     *,
     dmg: Path,
@@ -118,6 +141,7 @@ def attach(
     site_repo: str = SITE_REPO,
     cli_tarball: Path | None = None,
     cli_sha256_file: Path | None = None,
+    windows_dir: Path | None = None,
     run_gh=_gh,
     read_digest=None,
 ) -> dict:
@@ -135,6 +159,10 @@ def attach(
     product_tag = f"desktop-v{version}"
     name = manifest["dmg_name"]
     lookup = read_digest or asset_digest
+
+    # Checked before anything is uploaded or published, so a bad staged
+    # installer leaves both releases as they were.
+    win = windows_assets(windows_dir, version) if windows_dir is not None else []
 
     if not release_is_draft(site_repo, site_tag, site_token, run_gh=run_gh):
         raise AttachError(
@@ -242,6 +270,16 @@ def attach(
         if cli_size != cli_tarball.stat().st_size or cli_digest != tarball_digest:
             raise AttachError("public release CLI tarball digest or size does not match the file")
 
+    for path, want in win:
+        run_gh(
+            ["release", "upload", site_tag, f"{path}#{path.name}", "--repo", site_repo],
+            site_token,
+            timeout=300,
+        )
+        got_size, got_digest = lookup(site_repo, site_tag, path.name, site_token)
+        if got_size != path.stat().st_size or got_digest != want:
+            raise AttachError(f"public release asset {path.name} digest or size does not match the staged file")
+
     site_edit = ["release", "edit", site_tag, "--repo", site_repo, "--draft=false"]
     if is_prerelease(version):
         site_edit.append("--prerelease")
@@ -256,6 +294,8 @@ def attach(
     if tarball_name:
         result["cli_tarball"] = tarball_name
         result["cli_sha256"] = tarball_digest
+    if win:
+        result["windows_installer"] = win[0][0].name
     return result
 
 
@@ -267,6 +307,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--site-tag", required=True)
     parser.add_argument("--cli-tarball", type=Path)
     parser.add_argument("--cli-sha256", type=Path)
+    parser.add_argument("--windows-dir", type=Path)
     args = parser.parse_args(argv)
     product_token = os.environ.get("BLOWHORN_RELEASE_TOKEN") or ""
     site_token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN") or ""
@@ -291,11 +332,13 @@ def main(argv: list[str] | None = None) -> int:
             site_token=site_token,
             cli_tarball=args.cli_tarball,
             cli_sha256_file=args.cli_sha256,
+            windows_dir=args.windows_dir,
         )
     except AttachError as error:
         print(str(error), file=sys.stderr)
         return 1
     extra = f" and {result['cli_tarball']}" if result.get("cli_tarball") else ""
+    extra += f" and {result['windows_installer']}" if result.get("windows_installer") else ""
     print(
         f"attached {result['dmg_name']}{extra} sha256 {result['sha256']} "
         f"to {result['product_tag']} and {result['site_tag']}, and published the public draft"

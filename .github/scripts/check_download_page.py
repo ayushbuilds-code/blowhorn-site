@@ -124,6 +124,8 @@ def parse(html: str) -> Node:
 def installer_url(version: str) -> str:
     return f"https://github.com/{REPO}/releases/download/v{version}/Blowhorn-{version}-x64-setup.exe"
 
+def release_url(version: str) -> str:
+    return f"https://github.com/{REPO}/releases/tag/v{version}"
 
 def one(found: list[str], nodes: list[Node], what: str) -> Node | None:
     if len(nodes) != 1:
@@ -132,17 +134,37 @@ def one(found: list[str], nodes: list[Node], what: str) -> Node | None:
     return nodes[0]
 
 
-def windows_problems(page: Node, windows_recorded: bool) -> list[str]:
+def windows_problems(page: Node, windows_recorded: bool, version: str) -> list[str]:
     state, other = ("preview", "soon") if windows_recorded else ("soon", "preview")
     card = {"preview": "download-card-windows", "soon": "download-card-soon"}
     found = []
+
     if len(page.find(cls=card[state])) != 1:
         found.append(f"expected exactly one {card[state]} card")
     if page.find(cls=card[other]):
         found.append(f"unexpected {card[other]} card for this pinned release")
+
+    if windows_recorded:
+        preview_cards = page.find(cls="download-card-windows")
+        if len(preview_cards) == 1:
+            preview = preview_cards[0]
+
+            if release_url(version) not in preview.hrefs():
+                found.append("the Windows card must link to the pinned release notes")
+
+            if installer_url(version) + ".sha256" not in preview.hrefs():
+                found.append("the Windows card must link to the pinned installer SHA-256")
+
+            if len(preview.find(**{"data-release": "windows-date"})) != 1:
+                found.append('the Windows card needs one [data-release="windows-date"] slot')
+
+            if preview.find("img", cls="windows-logo"):
+                found.append("the released Windows card must not have an unmatched Windows logo")
+
     forms = page.find("form", id="windows-notify-form")
     if len(forms) != 1:
         return found + [f"expected exactly one windows-notify-form, found {len(forms)}"]
+
     form = forms[0]
     toggle, done = WORDING[state]
     if form.attrs.get("method") != "post" or form.attrs.get("action") != ENDPOINT:
@@ -162,6 +184,7 @@ def windows_problems(page: Node, windows_recorded: bool) -> list[str]:
         found.append("the email field needs its label and placeholder")
     if not form.find("p", id="windows-notify-status", role="status", tabindex="-1"):
         found.append("missing status line")
+
     return found
 
 
@@ -182,8 +205,15 @@ def hero_problems(page: Node, windows_recorded: bool, version: str) -> list[str]
     if windows_recorded:
         if len(windows) != 1 or "hidden" not in windows[0].attrs:
             found.append("with the Windows preview recorded, step 1 needs exactly one hidden Windows option")
-        elif installer_url(version) not in windows[0].hrefs():
-            found.append(f"step 1's Windows Download must be {installer_url(version)}")
+        else:
+            hrefs = windows[0].hrefs()
+            if installer_url(version) not in hrefs:
+                found.append(f"step 1's Windows Download must be {installer_url(version)}")
+            if installer_url(version) + ".sha256" not in hrefs:
+                found.append("step 1's Windows option must link the installer SHA-256")
+            for wording in ("Windows SmartScreen", "More info", "Run anyway"):
+                if wording not in windows[0].text():
+                    found.append(f"step 1's Windows option must explain {wording!r}")
     elif windows:
         found.append("without the Windows preview recorded, step 1 must have no Windows option")
     return found
@@ -196,6 +226,17 @@ def mac_problems(page: Node, version: str) -> list[str]:
         return found
     if card.attrs.get("data-version") != version:
         found.append(f"#download-status data-version must be the pinned {version}")
+    if len(card.find(**{"data-release": "mac-date"})) != 1:
+        found.append('the Mac card needs one [data-release="mac-date"] slot')
+    if release_url(version) not in card.hrefs():
+        found.append("the Mac card must link to the pinned release notes")
+
+    sums_url = f"https://github.com/{REPO}/releases/download/v{version}/SHA256SUMS.txt"
+    if sums_url not in card.hrefs():
+        found.append("the Mac card must link to the pinned SHA256SUMS.txt")
+    if card.find("img", cls="windows-logo"):
+        found.append("the Mac card must not have an unmatched Windows logo")
+
     if card.attrs.get("data-repo") != REPO or card.attrs.get("data-asset") != "Blowhorn-mac.dmg":
         found.append(f"#download-status must name data-repo {REPO} and data-asset Blowhorn-mac.dmg")
     if THANKS not in card.hrefs():
@@ -237,7 +278,7 @@ def problems(html: str, windows_recorded: bool, version: str) -> list[str]:
     return (
         hero_problems(page, windows_recorded, version)
         + mac_problems(page, version)
-        + windows_problems(page, windows_recorded)
+        + windows_problems(page, windows_recorded, version)
         + tool_problems(page)
     )
 

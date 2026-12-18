@@ -8,7 +8,11 @@ import vm from "node:vm";
 const source = readFileSync(new URL("./image-lightbox.js", import.meta.url), "utf8");
 
 function link(href) {
-  return { getAttribute: (name) => (name === "href" ? href : null) };
+  return {
+    focused: false,
+    getAttribute: (name) => (name === "href" ? href : null),
+    focus() { this.focused = true; },
+  };
 }
 
 function image({ src = "/assets/thumb.png", alt = "A thumbnail", href, modal, inModal = false } = {}) {
@@ -21,6 +25,11 @@ function image({ src = "/assets/thumb.png", alt = "A thumbnail", href, modal, in
     dataset: modal === undefined ? {} : { modal },
     listeners,
     inModal,
+    attrs: {},
+    focused: false,
+    wrap,
+    setAttribute(name, value) { this.attrs[name] = value; },
+    focus() { this.focused = true; },
     addEventListener(type, fn) {
       (listeners[type] = listeners[type] || []).push(fn);
     },
@@ -33,18 +42,35 @@ function image({ src = "/assets/thumb.png", alt = "A thumbnail", href, modal, in
 }
 
 function loadPage(images) {
-  const box = { style: { display: "none" }, listeners: {}, addEventListener(type, fn) { this.listeners[type] = fn; } };
+  const close = { focused: false, focus() { this.focused = true; } };
+  const box = {
+    style: { display: "none" },
+    listeners: {},
+    addEventListener(type, fn) { this.listeners[type] = fn; },
+    querySelector: (selector) => (selector === ".modal-close" ? close : null),
+  };
   const pic = { src: "", alt: "" };
+  const documentListeners = {};
   const document = {
     readyState: "complete",
     getElementById: (id) => (id === "myModal" ? box : id === "modalPic" ? pic : null),
     querySelectorAll: (selector) => (selector === "img" ? images : []),
-    addEventListener() {},
+    addEventListener(type, fn) { documentListeners[type] = fn; },
   };
   const context = { document };
   context.window = context;
   vm.runInNewContext(source, context);
-  return { box, pic, window: context.window };
+  return { box, pic, close, documentListeners, window: context.window };
+}
+
+// Send a keydown to an element's listeners, or to the document when no
+// element is given; report whether the default was prevented.
+function keydown(key, img, page) {
+  let prevented = false;
+  const event = { key, preventDefault() { prevented = true; } };
+  const fns = img ? img.listeners.keydown || [] : [page.documentListeners.keydown];
+  for (const fn of fns) fn(event);
+  return prevented;
 }
 
 // Click an image the way the browser does: run its listeners, then report
@@ -119,4 +145,66 @@ test("openModal and closeModal stay global for the inline handlers", () => {
   page.window.closeModal();
   assert.equal(page.box.style.display, "none");
   assert.equal(page.pic.src, "");
+});
+
+test("an unlinked image is a focusable button named from its alt text", () => {
+  const img = image();
+  const bare = image({ alt: "" });
+  loadPage([img, bare]);
+  assert.equal(img.attrs.tabindex, "0");
+  assert.equal(img.attrs.role, "button");
+  assert.equal(img.attrs["aria-label"], "Enlarge image: A thumbnail");
+  assert.equal(bare.attrs["aria-label"], "Enlarge image");
+});
+
+test("Enter and Space open the modal from the keyboard, other keys do not", () => {
+  for (const key of ["Enter", " "]) {
+    const img = image();
+    const page = loadPage([img]);
+    assert.equal(keydown(key, img), true, key);
+    assert.equal(page.box.style.display, "block", key);
+  }
+  const img = image();
+  const page = loadPage([img]);
+  assert.equal(keydown("a", img), false);
+  assert.equal(page.box.style.display, "none");
+});
+
+test("opening moves focus to the close button and closing returns it to the image", () => {
+  const img = image();
+  const page = loadPage([img]);
+  keydown("Enter", img);
+  assert.equal(page.close.focused, true);
+  keydown("Escape", null, page);
+  assert.equal(page.box.style.display, "none");
+  assert.equal(img.focused, true);
+});
+
+test("Tab stays inside the open dialog", () => {
+  const img = image();
+  const page = loadPage([img]);
+  assert.equal(keydown("Tab", null, page), false);
+  click(img);
+  page.close.focused = false;
+  assert.equal(keydown("Tab", null, page), true);
+  assert.equal(page.close.focused, true);
+});
+
+test("a linked or opted-out image gets no extra tab stop", () => {
+  const linked = image({ href: "/assets/full.png" });
+  const pageLinked = image({ href: "/docs/guide/" });
+  const optedOut = image({ modal: "false" });
+  loadPage([linked, pageLinked, optedOut]);
+  for (const img of [linked, pageLinked, optedOut]) {
+    assert.equal(img.attrs.tabindex, undefined);
+    assert.equal(img.attrs.role, undefined);
+  }
+});
+
+test("closing a linked image returns focus to its link", () => {
+  const img = image({ href: "/assets/full.png" });
+  const page = loadPage([img]);
+  click(img);
+  page.window.closeModal();
+  assert.equal(img.wrap.focused, true);
 });

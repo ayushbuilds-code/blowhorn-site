@@ -3,7 +3,7 @@
   closed: a route not in the data file has no page, so the site never
   forwards a path it was not told about. "open" is the section page itself
   (_index.md). */ -}}
-{{- range site.Data.app_links.links }}
+{{- range hugo.Data.app_links.links }}
   {{- if ne .route "open" }}
     {{- $.AddPage (dict
       "kind" "page"

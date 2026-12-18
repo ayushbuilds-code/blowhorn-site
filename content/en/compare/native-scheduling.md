@@ -8,7 +8,7 @@
   "lastmod": "2026-11-20",
   "competitor": "native scheduling",
   "mark": "Nt",
-  "site_url": "https://www.linkedin.com/help/linkedin/answer/a1524001",
+  "site_url": "https://www.linkedin.com/help/linkedin/answer/a1347212",
   "group": "Built-in tools",
   "verdict": "LinkedIn and X let you schedule posts for free, one platform and one profile at a time. Blowhorn puts every platform and every profile you run in one queue, and lets your profiles amplify each post.",
   "them": [
@@ -31,7 +31,7 @@
     "There is nothing to install or set up"
   ],
   "price_them": "Free, built into LinkedIn and X",
-  "price_src": "https://www.linkedin.com/help/linkedin/answer/a1524001",
+  "price_src": "https://www.linkedin.com/help/linkedin/answer/a1347212",
   "rows": [
     {
       "f": "Platforms",

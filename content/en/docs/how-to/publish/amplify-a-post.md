@@ -48,6 +48,11 @@ is guarded the same way: the thread read shows whether this profile already
 reposted it, and a re-run records it done with the amplify URL as its link
 instead of reposting a second time.
 
+A Reddit upvote reads the Upvote button first, because pressing it again
+takes the upvote back. An upvoted thread is recorded as done. When the
+button does not say whether it is already pressed, nothing is clicked: the
+activity stays pending and the run says it could not read the upvote.
+
 ## When your account cannot be updated
 
 The `Date Promoted` write happens after the amplify went out, so losing

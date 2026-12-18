@@ -1,6 +1,6 @@
 {{- /* Built for agents: every way an AI agent drives Blowhorn. Copy and links
   from data/home_ai.json agents (schema: schemas/home_ai.schema.json). */ -}}
-{{- $a := site.Data.home_ai.agents -}}
+{{- $a := hugo.Data.home_ai.agents -}}
 {{- if not $a }}{{ errorf "signal home: data/home_ai.json needs agents" }}{{ end -}}
       <section id="{{ $a.id }}" class="section ai-agents" aria-labelledby="{{ $a.id }}-title">
         <div class="wrap">

@@ -27,7 +27,10 @@
   <figcaption class="term-bar">
     <span class="term-dots" aria-hidden="true"><i></i><i></i><i></i></span>
     <span class="term-title">{{ $title }}</span>
+    {{- /* Keep the lexer label when it adds information, not when the title repeats it. */ -}}
+    {{- if ne (lower (strings.TrimSpace $title)) (lower $label) }}
     <span class="term-lang" aria-hidden="true">{{ $label }}</span>
+    {{- end }}
     {{- if $copy }}
     <button type="button" class="term-copy" aria-label="Copy {{ $title }} to clipboard" hidden>
       <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg>

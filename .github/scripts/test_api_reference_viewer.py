@@ -13,16 +13,13 @@ import tomllib
 import unittest
 from pathlib import Path
 
+from pinned_hugo import hugo_binary, run_hugo
+
 ROOT = Path(__file__).resolve().parents[2]
 PARTIALS = ROOT / "layouts" / "_partials" / "rest-apis"
 LAYOUT = ROOT / "layouts" / "docs" / "rest-apis.html"
 CSS = ROOT / "assets" / "css" / "api-reference.css"
 JS = ROOT / "assets" / "js" / "api-reference.js"
-HUGO = ROOT / "node_modules" / ".bin" / "hugo"
-
-
-def hugo_binary():
-    return str(HUGO) if HUGO.is_file() else shutil.which("hugo")
 
 
 def read(path):
@@ -136,12 +133,11 @@ class TestProseRendering(unittest.TestCase):
             (site / "data").mkdir()
             (site / "data" / "t.json").write_text('{"text": %s}' % __import__("json").dumps(text), encoding="utf-8")
             (site / "layouts" / "home.html").write_text(
-                '<main>{{ partial "rest-apis/prose.html" site.Data.t.text }}</main>', encoding="utf-8")
+                '<main>{{ partial "rest-apis/prose.html" hugo.Data.t.text }}</main>', encoding="utf-8")
             (site / "content").mkdir()
             (site / "content" / "_index.md").write_text("---\ntitle: t\n---\n", encoding="utf-8")
             out = Path(tmp) / "out"
-            run = subprocess.run([hugo_binary(), "--source", str(site), "--destination", str(out), "--quiet"],
-                                 capture_output=True, text=True)
+            run = run_hugo(["--source", str(site), "--destination", str(out), "--quiet"])
             self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
             return (out / "index.html").read_text(encoding="utf-8")
 

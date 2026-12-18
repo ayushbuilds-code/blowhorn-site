@@ -14,6 +14,11 @@
 // Storage: Cloudflare D1 tables signups and support_messages (see
 // migrations/). The db object is a small adapter over the D1 binding (d1Db)
 // so tests can inject an in-memory fake with the same methods.
+//
+// Retention: the privacy policy promises that unsubscribed rows are deleted
+// after 90 days. The scheduled handler enforces that on every cron run: it
+// deletes signups whose unsubscribed_at is at or before 90 days ago. Active
+// rows are never pruned.
 
 import emailConfig from '../email.config.json' with { type: 'json' };
 
@@ -39,6 +44,7 @@ const SUPPORT_REASONS = {
 };
 const CONTACT_PREFERENCES = ['anonymous', 'reply'];
 export const MAX_BODY_BYTES = 10 * 1024;
+export const UNSUBSCRIBED_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
 
 // Per-case creation proof: 256 bits as 64 lowercase hex, sent to Cloud as
 // X-Support-Creation-Proof and stored on the row so a replay stays
@@ -92,6 +98,12 @@ export function d1Db(db) {
     },
     async pruneRateLimits(cutoff) {
       await db.prepare('DELETE FROM rate_limits WHERE window < ?1').bind(cutoff).run();
+    },
+    async pruneUnsubscribedSignups(cutoffIso) {
+      await db
+        .prepare('DELETE FROM signups WHERE unsubscribed_at IS NOT NULL AND unsubscribed_at <= ?1')
+        .bind(cutoffIso)
+        .run();
     },
     async getByToken(token) {
       return db.prepare('SELECT * FROM signups WHERE token = ?1').bind(token).first();
@@ -897,11 +909,19 @@ export function createScheduledHandler(db, clock = () => Date.now(), options = {
       ? event.scheduledTime
       : clock();
     const currentWindow = Math.floor(timestamp / 60000);
+    // Each prune runs on its own, so one failure never skips the other.
+    // The first failure is rethrown after the support retry below.
     let pruneError = null;
     try {
       await db.pruneRateLimits(currentWindow);
     } catch (err) {
       pruneError = err;
+    }
+    try {
+      const cutoffIso = new Date(timestamp - UNSUBSCRIBED_RETENTION_MS).toISOString();
+      await db.pruneUnsubscribedSignups(cutoffIso);
+    } catch (err) {
+      if (!pruneError) pruneError = err;
     }
     // The retry runs even when pruning failed, and a retry failure never
     // hides a prune failure.

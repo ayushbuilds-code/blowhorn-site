@@ -8,7 +8,7 @@
   platform's actions by group, synced to the clip by platforms-clip.js.
   The clip is a pre-rendered video, so the strip is the overlay: it reads
   actions from data/platforms/<id>.yaml and needs no re-edit of the film. */ -}}
-{{- $data := site.Data.integrations -}}
+{{- $data := hugo.Data.integrations -}}
 {{- $counts := partial "platform-counts.html" . -}}
       <section id="platforms" class="section platforms-signal" aria-labelledby="platforms-title">
         <div class="wrap">

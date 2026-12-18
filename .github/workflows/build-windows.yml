@@ -3,9 +3,12 @@ name: Build Windows preview
 # Builds and signs the private product's Windows preview installer (a per-user
 # x64 NSIS installer, Rust engine only), then smoke-tests it.
 #
-# Triggers: workflow_dispatch only, which needs write access to this
-# repository. Never pull_request or push. A Mac release does not wait for this
-# workflow unless its release script passes this run's id to publish-dmg.yml
+# Triggers: workflow_dispatch, which needs write access to this repository,
+# and workflow_call from cut-desktop-release.yml on master, which builds the
+# installer in parallel with the DMG and attaches it to the public draft
+# vX.Y.Z release when the build and the smoke succeeded. Never pull_request or
+# push. A Mac release made with make release does not wait for this workflow
+# unless its release script passes this run's id to publish-dmg.yml
 # (windows_run_id), which then puts the installer on the public vX.Y.Z
 # release; see docs/distribution.md.
 #
@@ -71,6 +74,29 @@ on:
         required: false
         default: ""
         type: string
+  workflow_call:
+    inputs:
+      ref:
+        description: "Product commit (full 40-character SHA)"
+        required: true
+        type: string
+      version:
+        description: "Desktop version (X.Y.Z, no leading v)"
+        required: true
+        type: string
+      target:
+        description: "Package: nsis (the default) or appx"
+        required: false
+        default: nsis
+        type: string
+      runner:
+        description: "Only github-hosted is used by cut-desktop-release.yml; the win11 path is started by make win11-build through workflow_dispatch"
+        required: false
+        default: github-hosted
+        type: string
+    secrets:
+      DMG_SOURCE_TOKEN:
+        required: true
 
 run-name: Build Windows preview ${{ inputs.version }} ${{ inputs.ref }}
 
@@ -402,7 +428,17 @@ jobs:
           set -euo pipefail
           shopt -s nullglob
           installers=(dist/*.exe)
-          LAB_SCREENSHOT_DIR="$RUNNER_TEMP/shots" python .github/scripts/build-windows/chrome_lab.py "${installers[0]}"
+          LAB_SCREENSHOT_DIR="$RUNNER_TEMP/shots" LAB_LOG_DIR="$RUNNER_TEMP/lab-record" python .github/scripts/build-windows/chrome_lab.py "${installers[0]}"
+
+      # The installer and the uninstaller write no log; this is the lab's record of them.
+      - name: Keep the install and uninstall record
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: blowhorn-install-record
+          path: ${{ runner.temp }}/lab-record/
+          if-no-files-found: ignore
+          retention-days: 3
 
       - name: Keep the app screenshot
         if: always()

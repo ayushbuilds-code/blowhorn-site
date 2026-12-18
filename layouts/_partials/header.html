@@ -7,11 +7,11 @@
   Enter or Space opens a group, Escape closes it, a mouse can also hover.
   Without the script, hover and keyboard focus still open each panel, and on
   small screens the groups are listed open. */ -}}
-{{- $useCases := site.Data.use_cases.use_cases -}}
-{{- $solutions := site.Data.solutions.solutions -}}
+{{- $useCases := hugo.Data.use_cases.use_cases -}}
+{{- $solutions := hugo.Data.solutions.solutions -}}
 {{- $compare := site.GetPage "/compare" -}}
 {{- $agents := site.GetPage "/agents" -}}
-{{- $tells := site.Data.tells -}}
+{{- $tells := hugo.Data.tells -}}
 {{- $tellsURL := partial "tells-link.html" (dict "placement" "nav") -}}
 {{- define "_partials/mm-link.html" -}}
 <li><a class="mm-link" href="{{ .href }}"><span class="mm-link-title">{{ .title }}</span>{{ with .desc }}<span class="mm-link-desc">{{ . }}</span>{{ end }}</a></li>
@@ -68,7 +68,7 @@
                 <div class="mm-group">
                   <p class="mm-group-title"><a href="{{ "for/" | relURL }}">By role</a></p>
                   <ul class="mm-links">
-                    {{- range sort site.Data.roles.roles "weight" }}
+                    {{- range sort hugo.Data.roles.roles "weight" }}
                     {{- partial "mm-link.html" (dict "href" (printf "for/%s/" .slug | relURL) "title" .name) }}
                     {{- end }}
                   </ul>
@@ -130,5 +130,8 @@
         {{ partial "download-button.html" (dict "kind" "secondary" "class" "site-cta") }}
       </div>
     </header>
-    {{- $nav := resources.Get "js/nav.js" | minify | fingerprint }}
-    <script src="{{ $nav.RelPermalink }}" defer></script>
+    {{- /* Initialize after the header exists but before the parser reaches main.
+      This keeps the narrow fallback nav from taking up space on the first paint.
+      The production hardener hashes this inline script for CSP. */ -}}
+    {{- $nav := resources.Get "js/nav.js" | minify }}
+    <script>{{ $nav.Content | safeJS }}</script>

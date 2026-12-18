@@ -1,4 +1,4 @@
-{{- $pricing := site.Data.pricing -}}
+{{- $pricing := hugo.Data.pricing -}}
 {{- $tiers := $pricing.tiers | default slice -}}
 # {{ .Title }}
 

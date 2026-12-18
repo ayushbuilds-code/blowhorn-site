@@ -40,8 +40,8 @@ The start call returns a signup id. Keep it for verify and resend.
 ## 2. Verify, on the same computer {#section-2-verify-on-the-same-computer}
 
 The emailed code is a plain six-digit number from
-`Blowhorn Service <no-reply@layer5.io>`. Check spam: in production
-the message has landed in spam.
+`Blowhorn <no-reply@mail.blowhorn.ai>`. If it is not in the inbox,
+check the spam folder.
 
 Verify on the same computer that started the sign-up. The owner-only
 local signup-state holds the PKCE verifier; it is not a flag, and you
@@ -61,6 +61,34 @@ A successful verify keeps the token the same way `blowhorn auth login`
 does. The token never appears in the JSON. If the server answers that
 provisioning is still running, the CLI retries until the token is
 kept.
+
+### If verify says the address was already verified
+
+Opening the link in the verification email also verifies the address,
+and so can a mail scanner that opens links for safety checks before you
+read the message. When that happens first, verify fails with
+`signup_verified_elsewhere` and keeps no token. Your account is ready
+anyway: sign in with the email address and password you chose.
+
+```bash
+blowhorn auth login
+```
+
+or, with blowhorn-axi:
+
+```bash
+blowhorn-axi auth login --confirm
+```
+
+Unlike sign-up, sign-in needs a browser on this computer: it finishes
+when the browser returns to an address on 127.0.0.1 here. With
+`blowhorn auth login --no-browser` it prints the sign-in address
+instead of opening it, for you or a person to open in a browser on this
+computer.
+
+Do not start the sign-up again: the address already has an account.
+To lower the chance, enter the code as soon as it arrives and do not
+open the link in the email.
 
 ## 3. Resend {#section-3-resend}
 

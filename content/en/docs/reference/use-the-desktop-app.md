@@ -22,7 +22,7 @@ console's main areas.
 - **2. The rail.** The column on the left: the places you can go, this computer's
   duty switch and your account button.
 - **3. The screen toolbar.** The screen's tabs and filters, its one button,
-  and **Search** with its `⌘K` chip in the upper right corner.
+  and **Search** with its `⌘K` chip (`Ctrl+K` on Windows) in the upper right corner.
 - **4. The main area.** The screen's list, table, calendar or cards.
 - **5. Details window.** Clicking a row opens its details over the screen.
 - **6. The footer.** A status line at the bottom of some screens.
@@ -34,6 +34,11 @@ console's main areas.
   you, such as an outage.
 
 ## The menu bar and the popover
+
+The icon itself has its own page for each system:
+[The menu bar icon](/docs/reference/menu-bar/) on macOS and
+[The system tray icon](/docs/reference/system-tray/) on Windows. They say what a click and a
+right click do and what each icon state means.
 
 <figure class="docs-figure docs-figure--narrow">
   <a href="/assets/docs/desktop-app/popover.webp"><img src="/assets/docs/desktop-app/popover.webp" alt="The Blowhorn menu bar popover showing the header with help, settings and quit icons, three stats, the New order button, NEXT UP with three items, RECENTLY DONE with three posts, the This computer and Fleet duty switches, and the Open console button." width="760" height="876" loading="lazy" decoding="async"></a>
@@ -119,9 +124,9 @@ extension is ready, every place but Home is locked. See
 
 ### Search and commands
 
-Press `⌘K`, or choose **Search** in the upper right of a screen, to open the
-command box. Type to narrow what it lists, use the arrow keys to pick and press
-Return to run it.
+Press `⌘K` (`Ctrl+K` on Windows), or choose **Search** in the upper right of a
+screen, to open the command box. Type to narrow what it lists, use the arrow
+keys to pick and press Return to run it.
 
 - **Filter this screen.** On Activity, Routines, History and Profiles, the first
   line filters the screen's list for what you typed. The filter then shows as a
@@ -130,7 +135,7 @@ Return to run it.
   page from Chrome on Activity, Add sample routines on Routines, and
   Re-authenticate all profiles on Profiles.
 - **Go anywhere.** Every place on the rail, This computer, Setup and Settings,
-  plus New activity (`⌘N`).
+  plus New activity (`⌘N`, or `Ctrl+N` on Windows).
 
 Lists that update on their own, such as History, have no Refresh button.
 Activity reads again when you come back to the window.
@@ -164,11 +169,20 @@ with:
 The menu works from the keyboard: the arrow keys move, Return chooses and Esc
 closes.
 
+When Blowhorn can't read who is signed in, the button says **Your account** with
+a warning dot, and Search and the **+** button are hidden. Blowhorn tries again
+by itself, after a few seconds at first and then every minute, and everything
+comes back when the read answers. To try at once, choose **Try again** in the
+menu. Once you have finished setup, Home and the menu bar also say
+**Couldn't check your sign-in**, and Home has its own **Try again** in the lower
+right corner.
+
 ## New order
 
 The round **+** button in the lower right of every screen opens **New order**.
-You can also press ⌘N. Press and hold the button to fan out shortcuts for each
-kind of order and each connected platform.
+You can also press ⌘N, or Ctrl+N on Windows. Press and hold the button to fan
+out shortcuts for each kind of order and each connected platform. When Blowhorn
+can't read which accounts are connected, the fan offers every platform.
 
 <figure class="docs-figure">
   <a href="/assets/docs/desktop-app/console-new-order.webp"><img src="/assets/docs/desktop-app/console-new-order.webp" alt="The New order window over the dimmed console, open on step 1 Dispatch to with platform tiles for LinkedIn, X, Reddit, Bluesky, Slack and GitHub, and the later steps From the desk of, The message, Landing zone and When to march waiting below." width="1400" height="1141" loading="lazy" decoding="async"></a>
@@ -184,6 +198,9 @@ one-line summary, and you can press it to change it.
    amplifies a link. Only kinds that every picked platform supports are
    offered. **Or run** lists one-off actions, such as **Accept invitations** on
    LinkedIn, **Follow accounts** on X, or **Collect analytics** on YouTube.
+   **Watch keywords** searches Bluesky, GitHub and Reddit, and shows only with
+   your organization's permission. See
+   [Watch keywords](/docs/how-to/grow/watch-keywords/).
 2. **From the desk of.** Pick one or more profiles. Each profile sends its own
    copy to each platform, so two platforms from two profiles makes four posts.
 3. **The message.** Type the post, with a character count. Type `@` to tag
@@ -200,8 +217,11 @@ one-line summary, and you can press it to change it.
 The buttons at the bottom:
 
 - **Post now** or **Schedule** adds one post per platform and profile to the
-  queue. When [approval mode](/docs/reference/configuration/#approval-mode) is
-  `all` on a plan that includes it, the button reads **Send for approval**.
+  queue. Where your posts wait for
+  [approval before publishing](/docs/reference/configuration/#approval-before-publishing),
+  the button reads **Send for approval**.
+  An action, such as **Watch keywords** or **Follow**, posts nothing, so its
+  button reads **Run now** and the line beside it says when it runs.
 - **Dry fire** rehearses the order. For each platform and profile, it opens the
   profile's browser, checks the sign-in and stops before composing. API-backed
   platforms open no browser and stop before sending. It saves nothing and ends
@@ -232,6 +252,13 @@ Activity holds every post, routine and past run in one place.
   list, so a number you see is never a partial one.
 - **Filters** narrows by time (Past, Upcoming), recurrence (Once, Recurring),
   status and date range.
+- **Findings** shows once you have a keyword watch routine. It lists what
+  your watches found, newest first, in **New**, **Snoozed**, **Handled**,
+  **Ignored** and **All** tabs, with the number of new findings beside the
+  title. Each finding has **Open**; on **New** it also has **Mark**, which
+  opens **Mark handled**, **Ignore** and **Snooze a week**, and on the other
+  tabs **Move to new**. See
+  [Watch keywords](/docs/how-to/grow/watch-keywords/#watch-from-the-app).
 - **History** is Activity with Past on and Upcoming off. Click a run to see
   what ran, how it ended and its log. A run that went through but did less
   than expected is marked done with a one-line result beside it, such as
@@ -243,7 +270,13 @@ Click any item to open its details. Edits save as you make them.
   once sent. **Approve** or **Hold back** sits in the footer.
 - **A routine** shows **What**, **When**, **Rules** and **Log** rows. Use
   **Do it now** to run it, the state pill to put it **On hold**, or its duty
-  switch to hold just that routine.
+  switch to hold just that routine. **Log** shows the last run's log when that
+  run was on this computer, for about two weeks after it. A log stays on the
+  computer that did the run, so for a run on another one, open the app there.
+- **A routine left for another computer** says so under its status in the
+  list and at the top of its details. A Windows computer cannot run every kind
+  of routine yet, so it leaves the ones it cannot run for another computer. The
+  routine stays scheduled, its next time goes by and nothing has failed.
 
 Drag a routine on the calendar to move its next run. Times after the next one
 are dashed because they are estimates.
@@ -263,7 +296,10 @@ open it. It has three tabs:
   off for Blowhorn, sign in to accounts, and set up YouTube. An account's last
   check, such as **Session valid**, shows only on the Chrome profile Blowhorn
   uses for that account. Another Chrome profile names the one in use, such as
-  **On in Work.**
+  **On in Work.** When the profile has several Chrome profiles and none is
+  chosen for an account, Blowhorn won't use that account until you choose one:
+  the account is off on every Chrome profile, each reads **Choose which Chrome
+  profile to use for X**, and turning it on in one Chrome profile chooses it.
   On the Browser tab, a Bluesky switch says what turning it on allows: Blowhorn
   can post, reply, follow and send direct messages as that account. If you are
   signed in to bsky.app in that Chrome profile with the account's own
@@ -294,7 +330,8 @@ Home has two tabs:
 - **Today:** whether Blowhorn is working and whether it needs you, your results,
   recent activity and what went wrong. The **Fleet** card lists every computer
   with its own duty switch. **Needs you** offers **Reconnect** for any account
-  that has signed out.
+  that has signed out. While setup is unfinished, the button that takes you back
+  to it, such as **Finish setting up**, is in the lower right corner.
 - **Resources:** tips, videos and the latest articles from Blowhorn.
 
 ## Performance

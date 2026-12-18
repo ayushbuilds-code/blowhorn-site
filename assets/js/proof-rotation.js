@@ -11,6 +11,8 @@
     var current = 0;
     var timer = null;
     var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var hovered = false;
+    var focused = false;
 
     function show(index) {
       items[current].classList.remove("is-current");
@@ -23,7 +25,7 @@
       if (timer) { clearInterval(timer); timer = null; }
     }
     function start() {
-      if (reduced || timer) return;
+      if (reduced || hovered || focused || timer) return;
       timer = setInterval(function () { show(current + 1); }, 8000);
     }
 
@@ -32,10 +34,14 @@
     var next = root.querySelector("[data-proof-next]");
     if (prev) prev.addEventListener("click", function () { stop(); show(current - 1); start(); });
     if (next) next.addEventListener("click", function () { stop(); show(current + 1); start(); });
-    root.addEventListener("mouseenter", stop);
-    root.addEventListener("mouseleave", start);
-    root.addEventListener("focusin", stop);
-    root.addEventListener("focusout", start);
+    root.addEventListener("mouseenter", function () { hovered = true; stop(); });
+    root.addEventListener("mouseleave", function () { hovered = false; start(); });
+    root.addEventListener("focusin", function () { focused = true; stop(); });
+    root.addEventListener("focusout", function (event) {
+      if (root.contains(event.relatedTarget)) return;
+      focused = false;
+      start();
+    });
     start();
   });
 })();

@@ -140,6 +140,7 @@ jobs:
         with:
           name: site-production-build
           path: public/
+          include-hidden-files: true
           if-no-files-found: error
           retention-days: 1
 
@@ -165,6 +166,9 @@ jobs:
         with:
           name: site-production-build
           path: public
+
+      - name: Verify downloaded security files
+        run: make -o site-build check-security-headers
 
       # keep_files preserves pr-preview/ across production deployments.
       # peaceiris creates gh-pages on the first master deploy and adds .nojekyll.

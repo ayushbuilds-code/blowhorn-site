@@ -49,6 +49,10 @@ has one, `internal-worker/`). Until then the page is frameable by other sites.
 
 ## security.txt
 
+The production artifact includes `.well-known/`. The deploy job reruns
+`check-security-headers` against the downloaded artifact before publishing
+to GitHub Pages.
+
 `Expires` is computed at build time, six months ahead, so every deploy renews it. A
 site that stops deploying lets it lapse, which is what RFC 9116 wants the file to say.
 `Contact` is `security@blowhorn.ai` and `Policy` is the repository's `SECURITY.md`.

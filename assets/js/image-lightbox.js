@@ -11,7 +11,10 @@
   An image inside a link to anything else (a page, a download) is left
   alone, so the click follows the link. An image opts out with
   data-modal="false". Escape closes the modal, and so does a click anywhere
-  on it. */
+  on it. Keyboard: an image that opens the modal is focusable and opens on
+  Enter or Space (an image linked to an image file keeps its link as the one
+  tab stop); opening moves focus to the close button, Tab stays inside the
+  dialog, and closing returns focus to the image that opened it. */
 (function () {
   'use strict';
 
@@ -46,6 +49,20 @@
     return !link || linksToImage(link);
   }
 
+  // The element focus returns to when the modal closes: the image that
+  // opened it, or its link when the link was the tab stop.
+  var trigger = null;
+
+  function closeButton() {
+    var box = modal();
+    return box && box.querySelector ? box.querySelector('.modal-close') : null;
+  }
+
+  function isOpen() {
+    var box = modal();
+    return !!box && box.style.display === 'block';
+  }
+
   // Open the modal on the larger view of one image: the link target when
   // the image is linked to an image file, else the image the browser chose.
   // Markdown images call this from an inline onclick, so it also refuses an
@@ -60,16 +77,23 @@
     if (src && src.indexOf('#') !== -1) src = src.substring(0, src.indexOf('#'));
     pic.src = src;
     pic.alt = image.alt || '';
+    trigger = link || image;
     box.style.display = 'block';
+    var button = closeButton();
+    if (button && button.focus) button.focus();
   }
 
-  // Close the modal.
+  // Close the modal and return focus to the image (or its link) that
+  // opened it.
   function closeModal() {
     var box = modal();
     var pic = modalPic();
     if (!box || !pic) return;
+    var wasOpen = isOpen();
     pic.src = '';
     box.style.display = 'none';
+    if (wasOpen && trigger && trigger.focus) trigger.focus();
+    trigger = null;
   }
 
   // The render-image hook and the modal markup call these by name, so they
@@ -102,6 +126,19 @@
         event.preventDefault();
         openModal(img);
       });
+      // Keyboard access: an unlinked image that opens the modal becomes a
+      // focusable button named from its alt text, opened with Enter or
+      // Space. An image inside a link to an image file keeps the link as
+      // its one tab stop - Enter on the link fires the click above.
+      if (!opensModal(img) || linkOf(img)) return;
+      img.setAttribute('tabindex', '0');
+      img.setAttribute('role', 'button');
+      img.setAttribute('aria-label', img.alt ? 'Enlarge image: ' + img.alt : 'Enlarge image');
+      img.addEventListener('keydown', function (event) {
+        if (event.key !== 'Enter' && event.key !== ' ' && event.key !== 'Spacebar') return;
+        event.preventDefault();
+        openModal(img);
+      });
     });
 
     // Close the modal when clicking anywhere inside it.
@@ -110,10 +147,16 @@
     });
   });
 
-  // Listen for the Escape key to close the modal.
+  // Escape closes the modal. While it is open, Tab stays inside the
+  // dialog: the close button is its only focusable element, so focus is
+  // kept there instead of moving to the page behind the overlay.
   document.addEventListener('keydown', function (event) {
     if (event.key === 'Escape') {
       closeModal();
+    } else if (event.key === 'Tab' && isOpen()) {
+      event.preventDefault();
+      var button = closeButton();
+      if (button && button.focus) button.focus();
     }
   });
 })();

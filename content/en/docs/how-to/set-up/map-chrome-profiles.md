@@ -98,6 +98,19 @@ skip for the Blowhorn profile, including a refusal recorded on another
 Chrome profile. The credential stays.
 The next time you open Confirm troops, those activities start unchecked.
 
+A row says "Signed in" only while the site's login cookie in that Chrome
+profile has not expired, and "Signed in as" only when the session itself
+names the account. "Saved login for" is a username saved in that profile,
+which may not be the account signed in now. "Couldn't read the sign-in in
+Chrome." means Blowhorn could not open that profile's cookie file, so it does
+not know whether the profile is signed in; wait a moment and choose
+**Discover** again. Nothing about that sign-in is saved to your Blowhorn account
+until it can be read. "Couldn't read the saved logins in Chrome." means
+Blowhorn could not open that profile's saved logins (Google Chrome holds them
+locked while the profile is open), so it does not know whether a username is
+saved there. Whether the profile is signed in is read from the cookie file, as
+above.
+
 Bluesky and GitHub start off, because Blowhorn can't post there with a
 saved login alone. Turn one on and its row asks for an app password
 (Bluesky) or a token (GitHub). Paste it and choose **Check**: Blowhorn
@@ -180,6 +193,15 @@ The **directory** column is the name a mapping records, exactly as printed.
 Chrome silently creates a new, empty profile for any directory name it does
 not know, so `blowhorn chrome map` refuses a directory that is not in this
 list rather than recording it.
+
+A mapping whose directory Chrome no longer lists - after you switch Chrome
+data directories, or delete a Chrome profile - is named after the list as a
+stale mapping, with the profile and platforms it belongs to and the exact
+`blowhorn chrome unmap <profile> "<directory>"` command that removes it.
+Nothing is removed silently: a run that would use a stale mapping refuses by
+name, names the mappings that still hold, and gives that unmap command, so
+clearing one stale mapping never needs `--replace` and never drops the
+mappings that still hold.
 
 ## Let Blowhorn propose a mapping
 
@@ -275,7 +297,9 @@ blowhorn chrome map ada 'Profile 7' --for linkedin,slack  # Work: LinkedIn and S
 A run uses the Chrome profile mapped `--for` its platform; else the only one;
 else the one mapped with no `--for` (or `--default`). Otherwise it stops and
 names the command that chooses one. Naming a platform with `--for` moves it
-off the profile's other mappings on that computer. A
+off the profile's other mappings on that computer, and `--for` replaces
+the list: a platform the directory had and the new list leaves out is no longer
+chosen for it, which `chrome map` and its `--dry-run` name. A
 directory still held by a profile you have since deleted is released the
 moment you map another profile to it; the command says so.
 
@@ -299,7 +323,7 @@ identity no longer holds, why:
 | --- | --- | --- |
 | `Profile 2` | mapped, and the name and account Chrome shows still match the ones recorded | nothing |
 | `Profile 5 (drift)` | Chrome now shows a different display name or signed-in account for that directory | check the profile in Chrome, then `blowhorn chrome map grace 'Profile 5'` to confirm the new identity |
-| `Profile 5 (missing)` | Chrome no longer has that directory | `blowhorn chrome profiles`, then map the profile again |
+| `Profile 5 (missing)` | Chrome no longer has that directory | `blowhorn chrome profiles` names it as a stale mapping with its exact `blowhorn chrome unmap` command; remove it, or map the profile to a directory Chrome still lists |
 | `Profile 5 (unknown)` | Chrome's profile list could not be read, so the identity cannot be checked | `blowhorn chrome status`, then fix what it names |
 | `-` | no mapping on this computer | `blowhorn chrome map <profile> <directory>` |
 

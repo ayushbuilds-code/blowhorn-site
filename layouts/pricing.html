@@ -13,7 +13,7 @@
 {{- end }}
 
 {{ define "main" }}
-    {{- $pricing := site.Data.pricing -}}
+    {{- $pricing := hugo.Data.pricing -}}
     {{- if not $pricing }}{{ errorf "pricing.html: data/pricing.yaml is missing" }}{{ end -}}
     {{- $tiers := $pricing.tiers | default slice -}}
     {{- $plan := $pricing.current_plan -}}
@@ -197,6 +197,9 @@
             <details class="card {{ partial "card-variant.html" (dict "i" $i "grid" "stack" "n" (len $qs) "variants" (slice "card-field" "card-plain")) }}">
               <summary>{{ .q }}</summary>
               <p>{{ .a }}</p>
+              {{- with .visual }}
+              {{- partial "voice-faq.html" . }}
+              {{- end }}
             </details>
             {{- end }}
           </div>

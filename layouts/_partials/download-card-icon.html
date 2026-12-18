@@ -1,0 +1,8 @@
+{{- /* Both marks duplicate the adjacent title, so they are decorative. */ -}}
+<span class="download-card-icon {{ .class }}" aria-hidden="true">
+  <img class="download-card-icon-primary" src="{{ "assets/brand/logo/blowhorn-app-icon.svg" | relURL }}" alt="" width="48" height="48">
+  {{- $apple := eq .badge "assets/platforms/apple.svg" }}
+  <span class="download-card-icon-badge{{ if $apple }} download-card-icon-badge-apple{{ end }}">
+    <img src="{{ .badge | relURL }}" alt="" width="14" height="{{ if $apple }}44{{ else }}14{{ end }}">
+  </span>
+</span>

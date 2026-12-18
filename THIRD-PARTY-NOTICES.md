@@ -82,6 +82,12 @@ are unchanged; the attribution comment no longer names a blog URL (same
 reason as above) and results render in an inline box instead of a Bootstrap
 popover, because Bootstrap's JavaScript is not shipped.
 
+`assets/json/offline-search-index.json` is Docsy v0.18.1's
+`theme/assets/json/offline-search-index.json`, unmodified. It shadows the
+v0.14.3 copy, which ranges `.Site.AllPages`, a method Hugo removed; this
+one ranges each site's `.Pages` (`hugo.Sites`). Delete it once the Docsy
+module is upgraded to a release that ships the same template.
+
 ## REST API reference viewer (Layer5, Inc., Apache-2.0)
 
 The API reference viewer is adapted from the `rest-apis` layout of

@@ -26,7 +26,7 @@ and an activity whose lease lapsed is reclaimable by the next pass.
 
 `blowhorn schedule list` shows each activity and whether it is due.
 `blowhorn schedule get` returns one activity with all fields.
-`blowhorn schedule upsert` creates or updates an activity from a JSON
+`blowhorn schedule save` creates or updates an activity from a JSON
 payload (`--activity` names the activity; a new activity's number is
 assigned by your Blowhorn account and printed when the create lands; `--expected-fingerprint` rejects the
 write when the activity changed underneath you).
@@ -51,11 +51,11 @@ or pass `--ignore-risk`. A limit the platform publishes still applies.
 
 A param whose type the activity catalog fixes is refused when it does not parse, with the same wording on every surface. An integer param (`limit`, `lookback`, `older_than`, `sample`) must be a whole number, and a boolean param (`headless`, `headed`, `verbose`, `apply`, and the reconcile flag) must be true or false (`1`, `true`, `yes`, `on`, `y`, and their false counterparts).
 
-`blowhorn schedule upsert`, the MCP `schedule_upsert` tool, and the desktop editor all refuse the write, so a typo like `limit=2o` never stores a silent 0. An activity already stored with such a value loads as invalid: the pass never runs it, and `schedule list` and `schedule why` name the bad param, until a corrected upsert replaces it.
+`blowhorn schedule save`, the MCP `schedule_save` tool, and the desktop editor all refuse the write, so a typo like `limit=2o` never stores a silent 0. An activity already stored with such a value loads as invalid: the pass never runs it, and `schedule list` and `schedule why` name the bad param, until a corrected save replaces it.
 
 When such an activity falls due, the pass claims it only to record why in your Blowhorn account: its last outcome reads failed, with `Blowhorn cannot run this schedule:` and the reasons as its last error, so whoever made the schedule sees the cause there too. An empty param value is absent, and the run takes the flag's default.
 
-A new write must also carry every param the activity catalog marks required for its command (`follow` needs `target`, for example). `blowhorn schedule upsert`, the MCP `schedule_upsert` tool, and the desktop editor refuse a write without one in the same words, for example `Missing param “target” for command “follow”: an unattended run cannot do without it`, because a scheduled run has no one to ask and would fail every time. The rule applies to new writes only: an activity stored before it still loads and runs.
+A new write must also carry every param the activity catalog marks required for its command (`follow` needs `target`, for example). `blowhorn schedule save`, the MCP `schedule_save` tool, and the desktop editor refuse a write without one in the same words, for example `Missing param “target” for command “follow”: an unattended run cannot do without it`, because a scheduled run has no one to ask and would fail every time. The rule applies to new writes only: an activity stored before it still loads and runs.
 
 ## Schedules Blowhorn cannot address
 

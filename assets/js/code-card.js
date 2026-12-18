@@ -18,20 +18,28 @@
     return clone.textContent.replace(/\s+$/, '') + '\n';
   }
 
-  function wire(btn, getText, label, status) {
+  function wire(btn, getText, label, status, failureNotice) {
     var timer;
     btn.addEventListener('click', function () {
+      clearTimeout(timer);
       navigator.clipboard.writeText(getText()).then(function () {
         btn.classList.add('is-copied');
+        btn.classList.remove('is-copy-failed');
         if (label) label.textContent = 'Copied';
+        if (failureNotice) failureNotice.hidden = true;
         status.textContent = 'Copied';
       }, function () {
-        status.textContent = 'Copy failed. Select the text and press Command C.';
+        btn.classList.remove('is-copied');
+        btn.classList.add('is-copy-failed');
+        if (label) label.textContent = 'Copy failed';
+        if (failureNotice) failureNotice.hidden = false;
+        status.textContent = 'Copy failed. Select the text and copy it manually.';
       }).then(function () {
         clearTimeout(timer);
         timer = setTimeout(function () {
-          btn.classList.remove('is-copied');
+          btn.classList.remove('is-copied', 'is-copy-failed');
           if (label) label.textContent = 'Copy';
+          if (failureNotice) failureNotice.hidden = true;
           status.textContent = '';
         }, 2200);
       });
@@ -47,11 +55,6 @@
     wire(btn, function () { return textOf(code); }, btn.querySelector('.term-copy-text'), status);
   });
 
-  var status = document.createElement('span');
-  status.className = 'visually-hidden';
-  status.setAttribute('role', 'status');
-  status.setAttribute('aria-live', 'polite');
-  var used = false;
   document.querySelectorAll('main :not(pre) > code, .td-content :not(pre) > code').forEach(function (code) {
     if (code.dataset.copyWired) return;
     code.dataset.copyWired = '1';
@@ -64,9 +67,19 @@
     btn.className = 'code-copy-inline';
     btn.setAttribute('aria-label', 'Copy command: ' + cmd);
     btn.innerHTML = ICON;
+    var failureNotice = document.createElement('span');
+    failureNotice.className = 'caption code-copy-feedback';
+    failureNotice.textContent = ' Copy failed';
+    failureNotice.hidden = true;
+    failureNotice.setAttribute('aria-hidden', 'true');
+    var status = document.createElement('span');
+    status.className = 'visually-hidden';
+    status.setAttribute('role', 'status');
+    status.setAttribute('aria-live', 'polite');
     code.insertAdjacentElement('afterend', btn);
-    wire(btn, function () { return cmd; }, null, status);
-    used = true;
+    btn.insertAdjacentElement('afterend', failureNotice);
+    // Keep the absolute-positioned live region out of scrollable code tables.
+    document.body.appendChild(status);
+    wire(btn, function () { return cmd; }, null, status, failureNotice);
   });
-  if (used) document.body.appendChild(status);
 })();

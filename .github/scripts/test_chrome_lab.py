@@ -3,6 +3,7 @@ and `chrome map` from. The lab itself runs only on the Windows runner (build-win
 
 import json
 import sys
+import tempfile
 import unittest
 import urllib.error
 import urllib.request
@@ -35,6 +36,47 @@ class ChromeStatusTest(unittest.TestCase):
         self.assertEqual(self.status({"installed": True}, code=1), (False, False, None, False))
         with mock.patch.object(chrome_lab, "run", return_value=finished("not json")):
             self.assertEqual(chrome_lab.chrome_status("blowhorn.exe", {}), (False, False, None, False))
+
+
+class ProfileListOrderingTest(unittest.TestCase):
+    """The Windows smoke's intent: `chrome status` and `chrome profiles` see the lab Chrome's Default profile. Chrome
+    writes `Local State` first and lists the profile in it later, and the engine reads that early file as no list."""
+
+    def test_the_engine_is_asked_only_once_chrome_has_listed_its_profile(self):
+        with tempfile.TemporaryDirectory() as folder:
+            profile = Path(folder)
+            local_state = profile / "Local State"
+            local_state.write_text(json.dumps({"os_crypt": {}}), encoding="utf-8")
+
+            def chrome_writes_its_list(_seconds):
+                local_state.write_text(json.dumps({"profile": {"info_cache": {"Default": {}}}}), encoding="utf-8")
+
+            def engine(argv, env=None):
+                listed = "info_cache" in local_state.read_text(encoding="utf-8")
+                answers = {
+                    "status": {"installed": True, "version": "142.0.7444.59", "running": True,
+                               "local_state": {"state": "ok" if listed else "malformed"}},
+                    "profiles": {"profiles": [{"directory": "Default"}] if listed else []},
+                    "map": {"binding": {"directory": "Default"}, "pairing": {"opened": True}},
+                }
+                return finished(json.dumps(answers[argv[2]]))
+
+            pipe = mock.Mock()
+            pipe.call.return_value = {"result": {"targetInfos": [{"url": chrome_lab.PAIRING_PREFIX + "pair.html"}]}}
+            with mock.patch.object(chrome_lab, "run", engine), mock.patch.object(chrome_lab.time, "sleep", chrome_writes_its_list):
+                ok, _env = chrome_lab.chrome_commands("blowhorn.exe", profile, profile, pipe)
+            self.assertTrue(ok)
+
+
+class InstallRecordTest(unittest.TestCase):
+    """The installer and the uninstaller write no log, so a failed run keeps the lab's record of their exit codes."""
+
+    def test_each_line_is_kept_in_order_in_the_record_folder(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.dict("os.environ", {"LAB_LOG_DIR": folder}):
+            chrome_lab.record(f"uninstall exit {chrome_lab.exit_code(finished('', -1))}")
+            chrome_lab.record(f"install exit {chrome_lab.exit_code(None)}")
+            kept = (Path(folder) / "install-record.txt").read_text(encoding="utf-8")
+        self.assertEqual(kept, "uninstall exit 0xffffffff\ninstall exit no result\n")
 
 
 class ProfilesCloudTest(unittest.TestCase):

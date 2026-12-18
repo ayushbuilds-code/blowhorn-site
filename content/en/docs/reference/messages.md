@@ -22,6 +22,13 @@ write your account refuses names the person and stops the run before its
 next platform action, so the run halts rather than acting without
 recording.
 
+A value your account would not take, such as a title, message or note
+over its length limit or a link without `http://` or `https://`, is
+refused before anything is sent. The sentence names the value and its
+limit (`Comment on must be a link that starts with http:// or https://
+and has no spaces. Nothing was sent.`) and the command exits 1. Change
+the value and run again.
+
 ## Eligibility and plans
 
 A profile you named that is eligible for nothing in scope stops the run

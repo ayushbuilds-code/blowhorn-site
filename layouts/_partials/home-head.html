@@ -1,7 +1,7 @@
 {{- /* Shared Open Graph, JSON-LD and hero-rotation head for the home page
   and the Reveille preview. */ -}}
     {{- $hero := partial "hero-variant.html" . }}
-    {{- $heroDesc := printf "%s %s" $hero.headline ($hero.subhead | default site.Data.hero.tagline) }}
+    {{- $heroDesc := printf "%s %s" $hero.headline ($hero.subhead | default hugo.Data.hero.tagline) }}
     {{- partial "hero-rotation-head.html" . }}
     {{- partial "machines-rotation-head.html" . }}
     {{- /* Open Graph and Twitter tags come from social-meta.html in head.html. */ -}}
@@ -15,6 +15,21 @@
         "url": "https://blowhorn.ai/",
         "description": {{ $heroDesc | jsonify | safeJS }},
         "author": { "@type": "Organization", "name": "Blowhorn", "url": "https://blowhorn.ai/" },
-        "downloadUrl": {{ printf "https://github.com/blowhorn-ai/blowhorn-site/releases/download/v%s/Blowhorn-%s-mac-universal.dmg" site.Data.download.version site.Data.download.version | jsonify | safeJS }}
+        "downloadUrl": {{ printf "https://github.com/blowhorn-ai/blowhorn-site/releases/download/v%s/Blowhorn-%s-mac-universal.dmg" hugo.Data.download.version hugo.Data.download.version | jsonify | safeJS }}
       }
     </script>
+
+    {{- /* The army board CSS belongs to the Reveille home, which is not built. Load it only where that variant would render. */ -}}
+    {{- $theme := partial "theme.html" . }}
+    {{- $rotation := partial "hero-rotation.html" . -}}
+    {{- /* All current variants share the film poster. Do not prefetch it for a
+      home layout that does not render it or for a mixed-media rotation. */ -}}
+    {{- if and (eq $theme.home "signal") (eq (len $rotation.medias) 1) (eq $rotation.defaultMedia "video") }}
+      {{- with $rotation.video.poster }}
+    <link rel="preload" as="image" href="{{ . | relURL }}" fetchpriority="high">
+      {{- end }}
+    {{- end }}
+    {{- if eq $theme.home "reveille" }}
+    {{- $army := resources.Get "css/army.css" | minify | fingerprint }}
+    <link rel="stylesheet" href="{{ $army.RelPermalink }}">
+    {{- end }}

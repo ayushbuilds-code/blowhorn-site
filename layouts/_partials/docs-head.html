@@ -34,7 +34,7 @@
     {{- partialCached "head-css.html" . "docs-head-css" }}
     {{- partial "brand-css.html" . }}
     {{- $jquery := resources.Get "js/vendor/jquery.min.js" | fingerprint }}
-    <script src="{{ $jquery.RelPermalink }}"></script>
+    <script src="{{ $jquery.RelPermalink }}" defer></script>
     {{- $lunr := resources.Get "js/vendor/lunr.min.js" | fingerprint }}
-    <script src="{{ $lunr.RelPermalink }}"></script>
+    <script src="{{ $lunr.RelPermalink }}" defer></script>
     {{- partial "analytics.html" . }}

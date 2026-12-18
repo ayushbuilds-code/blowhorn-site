@@ -24,7 +24,7 @@ Blowhorn is a desktop app with a small browser extension. You write a post once,
 ## Where it works
 
 {{- $named := slice -}}
-{{- range site.Data.integrations.platforms }}
+{{- range hugo.Data.integrations.platforms }}
   {{- if eq .status "supported" }}{{ $named = $named | append (partial "integration-row.html" .).name }}{{ end }}
 {{- end }}
 Blowhorn works with {{ delimit $named ", " }}.

@@ -99,11 +99,8 @@
   line-height: 20px;
 }
 
-// The address is the link text, in mono so it reads as an address. Like
-// every link on the site it carries no underline (site.css); Dispatch sets
-// --link and --link-hover for its own subtree (cards.css).
+// Dispatch sets --link and --link-hover for its own subtree (cards.css).
 .docs-support-card-link a {
-  font-family: var(--font-mono);
   font-size: 13px;
   font-weight: 600;
   color: var(--link);
@@ -420,7 +417,7 @@ div.docs-quadrants {
   padding: var(--space-1) var(--space-2) !important;
   border-left: 2px solid transparent;
   border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-  color: var(--ink);
+  color: var(--ink-nav); // the tree steps back from the article (site.css)
 }
 
 .td-sidebar-nav .td-sidebar-link__section {
@@ -744,6 +741,8 @@ div.docs-quadrants {
   text-decoration: none;
 }
 
+.docs-toc #TableOfContents a[aria-current="location"],
+.docs-toc-inline .docs-toc-inline__list a[aria-current="location"],
 .docs-toc-inline .docs-toc-inline__list a:hover {
   color: var(--link);
 }

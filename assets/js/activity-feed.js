@@ -376,14 +376,36 @@ export function createRotation(options = {}) {
   const onIndex = options.onIndex ?? (() => {});
   // Told whether autoplay is armed, so the card can show or still its cue.
   const onState = options.onState ?? (() => {});
+  // Told when a pointer or focus hold starts (reset: the cue waits at zero for
+  // a new card) and when it ends and the interval carries on.
+  const onHold = options.onHold ?? (() => {});
+  const now = options.now ?? (() => Date.now());
   let index = 0;
   let timer = null;
-  let hoverPaused = false;
+  // Pointer and focus each hold autoplay on their own: it runs again only
+  // when both are clear.
+  // A rotation rebuilt under a held card starts with the holds that card has.
+  let hoverPaused = !!(options.held && options.held.hover);
+  let focusPaused = !!(options.held && options.held.focus);
   let hidePaused = false;
   let destroyed = false;
+  let armedAt = 0;
+  let armedFor = intervalMs;
+  // Time left on the interval that a hold stopped, so the card carries on
+  // from there and the progress cue does not restart.
+  let heldMs = null;
+
+  function held() {
+    return hoverPaused || focusPaused;
+  }
+
+  function setHold(source, on) {
+    if (source === "focus") focusPaused = on;
+    else hoverPaused = on;
+  }
 
   function canRun() {
-    return !destroyed && !hoverPaused && !hidePaused && !isReduced() && !isHidden() && count >= 2;
+    return !destroyed && !held() && !hidePaused && !isReduced() && !isHidden() && count >= 2;
   }
 
   function clear() {
@@ -393,15 +415,23 @@ export function createRotation(options = {}) {
     }
   }
 
-  function arm() {
+  function arm(delay = intervalMs, carryOn = false) {
     clear();
+    // A held card keeps its cue as it is until the hold ends.
+    if (!destroyed && held()) return;
     if (canRun()) {
+      armedAt = now();
+      armedFor = delay;
       timer = setTimer(() => {
         timer = null;
         index = (index + 1) % count;
         onIndex(index, { manual: false });
         arm();
-      }, intervalMs);
+      }, delay);
+      if (carryOn) {
+        onHold(false);
+        return;
+      }
     }
     onState(timer != null);
   }
@@ -410,25 +440,46 @@ export function createRotation(options = {}) {
     if (count < 1) return index;
     index = (index + delta + count) % count;
     onIndex(index, { manual: !!manual });
+    heldMs = null;
+    // A new card under a held pointer or focus starts its cue at zero.
+    if (held()) onHold(true, true);
     arm();
     return index;
   }
 
   return {
-    start: arm,
-    pause() {
-      hoverPaused = true;
-      clear();
-      onState(false);
-    },
-    resume() {
-      hoverPaused = false;
+    start() {
+      // A card held while its list is rebuilt keeps waiting, its cue at zero.
+      if (held() && count >= 2) onHold(true, true);
       arm();
+    },
+    // source is "hover" (pointer over the card) or "focus" (focus inside it).
+    pause(source = "hover") {
+      const wasHeld = held();
+      setHold(source, true);
+      if (wasHeld) return;
+      if (timer != null) {
+        heldMs = Math.max(0, armedFor - (now() - armedAt));
+        clear();
+        onHold(true);
+      } else {
+        clear();
+        onState(false);
+      }
+    },
+    resume(source = "hover") {
+      setHold(source, false);
+      if (held()) return;
+      const left = heldMs;
+      heldMs = null;
+      if (left != null) arm(left, true);
+      else arm();
     },
     onVisibility() {
       hidePaused = isHidden();
       if (hidePaused) {
         clear();
+        heldMs = null;
         onState(false);
       } else arm();
     },
@@ -777,11 +828,42 @@ export function paintEmpty(root) {
    holds the active one, ringed; an end dot is smaller when more items lie
    beyond it. They are aria-hidden and not interactive; Previous and Next are
    the controls. */
+/* Collapse consecutive visually-identical slides so manual prev/next clicks
+   and progress dots always move to a visibly distinct activity. */
+export function dedupeConsecutive(items) {
+  if (!Array.isArray(items) || items.length < 2) return Array.isArray(items) ? items : [];
+  const slideKey = (item) => {
+    if (!item || typeof item !== "object") return "";
+    const nets = Array.isArray(item.networks) ? item.networks.join(",") : "";
+    return [
+      item.userId || "",
+      item.displayName || "",
+      item.role || "",
+      item.platform || "",
+      nets,
+      item.summary || "",
+      item.line || "",
+    ].join("\0");
+  };
+  const out = [];
+  let prevKey = null;
+  for (const item of items) {
+    const key = slideKey(item);
+    if (out.length === 0 || key !== prevKey) {
+      out.push(item);
+      prevKey = key;
+    }
+  }
+  return out;
+}
+
 export function paintProgress(root, index, count) {
   const progress = slot(root, "[data-activity-progress]");
   if (!progress) return;
   const dots = count >= 2 ? Math.min(count, MAX_DOTS) : 0;
-  const start = Math.max(0, Math.min(index - 3, count - dots));
+  const start = dots
+    ? Math.min(Math.floor(index / MAX_DOTS) * MAX_DOTS, Math.max(0, count - dots))
+    : 0;
   const doc = root.ownerDocument;
   const existing = progress.children ? progress.children.length : progress.childElementCount;
   if (existing !== dots) {
@@ -847,6 +929,9 @@ export function mountActivityFeed(root, options = {}) {
   let enterTimer = null;
   let swapGen = 0;
   let rotation = null;
+  // Where the pointer and focus are now, so a rebuilt rotation can keep the holds.
+  let pointerIn = false;
+  let focusIn = false;
   let swapTimer = null;
   let ttlTimer = null;
   let destroyed = false;
@@ -924,9 +1009,25 @@ export function mountActivityFeed(root, options = {}) {
   // The progress cue restarts on every armed interval and stills otherwise.
   function setPlaying(armed) {
     root.classList.remove("is-playing");
+    root.classList.remove("is-held");
     if (!armed || destroyed) return;
     void root.offsetWidth;
     root.classList.add("is-playing");
+  }
+
+  // A held card freezes its cue where it is; it is not emptied or filled.
+  function holdCue(on, reset) {
+    if (destroyed) return;
+    if (!on) {
+      root.classList.remove("is-held");
+      return;
+    }
+    if (reset) {
+      root.classList.remove("is-playing");
+      void root.offsetWidth;
+      root.classList.add("is-playing");
+    }
+    root.classList.add("is-held");
   }
 
   function armRotation() {
@@ -940,6 +1041,8 @@ export function mountActivityFeed(root, options = {}) {
       clearTimer,
       onIndex: (index, meta) => show(index, !(meta && meta.manual)),
       onState: setPlaying,
+      onHold: holdCue,
+      held: { hover: pointerIn, focus: focusIn },
     });
     rotation.start();
   }
@@ -947,12 +1050,22 @@ export function mountActivityFeed(root, options = {}) {
   listen(listeners, doc, "visibilitychange", () => {
     if (rotation) rotation.onVisibility();
   });
-  listen(listeners, root, "mouseenter", () => rotation && rotation.pause());
-  listen(listeners, root, "mouseleave", () => rotation && rotation.resume());
-  listen(listeners, root, "focusin", () => rotation && rotation.pause());
+  listen(listeners, root, "mouseenter", () => {
+    pointerIn = true;
+    if (rotation) rotation.pause("hover");
+  });
+  listen(listeners, root, "mouseleave", () => {
+    pointerIn = false;
+    if (rotation) rotation.resume("hover");
+  });
+  listen(listeners, root, "focusin", () => {
+    focusIn = true;
+    if (rotation) rotation.pause("focus");
+  });
   listen(listeners, root, "focusout", (event) => {
     if (root.contains(event.relatedTarget)) return;
-    if (rotation) rotation.resume();
+    focusIn = false;
+    if (rotation) rotation.resume("focus");
   });
   listen(listeners, slot(root, "[data-activity-prev]"), "click", () => {
     if (rotation) rotation.prev();
@@ -987,7 +1100,7 @@ export function mountActivityFeed(root, options = {}) {
 
   function showResult(result) {
     const shown = rotation ? items[rotation.index] : null;
-    items = result.items || [];
+    items = dedupeConsecutive(result.items || []);
     // A refresh keeps the shown item, repainted in place, and the rotation's timer.
     const kept = shown ? items.findIndex((entry) => entry.id === shown.id) : -1;
     if (kept >= 0) {

@@ -24,7 +24,7 @@ blowhorn find --query "developer relations" --tag opensource --limit 10 --profil
 ```
 
 The query takes Lucene syntax. `--limit` takes 1 to 100 and defaults to
-25. The run authenticates as the profile, so the profile needs its
+25; a number outside that is refused. The run authenticates as the profile, so the profile needs its
 Bluesky login stored first.
 
 ## Related

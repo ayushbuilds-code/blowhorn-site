@@ -47,6 +47,17 @@ class PublishDmgWorkflowTest(unittest.TestCase):
         self.assertEqual(step["env"]["VERSION"], "${{ steps.resolve.outputs.version }}")
         self.assertEqual(self.fetch["outputs"]["windows"], "${{ steps.windows.outputs.windows }}")
 
+    def test_dmg_run_id_is_optional_and_verified_after_the_dmg_download(self):
+        manual = self.triggers["workflow_dispatch"]["inputs"]["dmg_run_id"]
+        self.assertFalse(manual.get("required", False))
+        self.assertEqual(manual["default"], "")
+        resolve = self.steps["Resolve inputs"]["env"]["IN_DMG_RUN_ID"]
+        self.assertIn("github.event.client_payload.dmg_run_id", resolve)
+        cli = self.order.index("Fetch and verify the CLI tarball from the signed build")
+        self.assertLess(self.order.index("Download DMG"), cli)
+        self.assertLess(cli, self.order.index("Validate and name assets"))
+        self.assertEqual(self.steps["Fetch and verify the CLI tarball from the signed build"]["run"], "make dmg-cli")
+
     def test_the_fetch_token_reads_runs_and_writes_nothing(self):
         self.assertEqual(self.fetch["permissions"], {"contents": "read", "actions": "read"})
         self.assertEqual(self.doc["permissions"], {"contents": "read"})
@@ -63,9 +74,14 @@ class PublishDmgWorkflowTest(unittest.TestCase):
             for step in job["steps"]
             if "DMG_SOURCE_TOKEN" in str(step)
         )
-        self.assertEqual(holders, ["fetch/Download DMG", "fetch/Fetch and verify the Windows preview build"])
+        self.assertEqual(
+            holders,
+            ["fetch/Download DMG", "fetch/Fetch and verify the CLI tarball from the signed build", "fetch/Fetch and verify the Windows preview build"],
+        )
         token = self.steps["Fetch and verify the Windows preview build"]["env"]["PRODUCT_TOKEN"]
         self.assertEqual(token, "${{ steps.resolve.outputs.windows_run_id != '' && secrets.DMG_SOURCE_TOKEN || '' }}")
+        cli = self.steps["Fetch and verify the CLI tarball from the signed build"]["env"]["PRODUCT_TOKEN"]
+        self.assertEqual(cli, "${{ steps.resolve.outputs.dmg_run_id != '' && secrets.DMG_SOURCE_TOKEN || '' }}")
         self.assertEqual(self.steps["Fetch and verify the Windows preview build"]["env"]["GH_TOKEN"], "${{ github.token }}")
 
     def test_nothing_here_signs_or_holds_a_windows_signing_secret(self):

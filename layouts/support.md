@@ -1,4 +1,4 @@
-{{- $support := site.Data.support -}}
+{{- $support := hugo.Data.support -}}
 # {{ .Params.heading | default .Title }}
 
 > {{ .Params.lead }}
@@ -12,7 +12,7 @@ The contact form stores your reason and response preference in the support queue
 
 ## Let your AI help with the details
 
-{{ site.Data.support_diagnostics.prompt }}
+{{ hugo.Data.support_diagnostics.prompt }}
 
 ## Start with the docs
 {{ range .Params.cards }}

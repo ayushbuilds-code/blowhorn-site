@@ -7,6 +7,9 @@ import check_download_page as check
 
 VERSION = "3.0.4"
 EXE = check.installer_url(VERSION)
+RELEASE_NOTES = f"https://github.com/{check.REPO}/releases/tag/v{VERSION}"
+MAC_CHECKSUM = f"https://github.com/{check.REPO}/releases/download/v{VERSION}/SHA256SUMS.txt"
+WINDOWS_CHECKSUM = f"{EXE}.sha256"
 
 FORM = """<form id="windows-notify-form" class="newsletter" method="post" action="https://api.blowhorn.ai/api/waitlist" data-done="{done}">
 <label class="visually-hidden" for="windows-notify-email">Email address</label>
@@ -22,10 +25,22 @@ HERO = """<section class="download-start glass"><ol class="download-steps">
 </li>
 <li class="download-step"><a class="button button-primary" href="https://chromewebstore.google.com/detail/x">Add to browser</a></li>
 </ol></section>"""
-HERO_WINDOWS = f'<div class="download-step-os" data-os="windows" hidden><a class="button button-secondary" href="{EXE}">Download</a></div>'
+HERO_WINDOWS = f"""<div class="download-step-os" data-os="windows" hidden>
+<a class="button button-secondary" href="{EXE}">Download</a>
+<a href="{WINDOWS_CHECKSUM}">SHA-256</a>
+<p>Signed with our own preview certificate, so Windows SmartScreen asks you to confirm once. Choose <strong>More info</strong>, then <strong>Run anyway</strong>.</p>
+</div>"""
 
 MAC = f"""<article id="download-status" class="card download-card" data-repo="blowhorn-ai/blowhorn-site" data-asset="Blowhorn-mac.dmg" data-version="{VERSION}">
-<h3>Blowhorn for Mac</h3><a class="button button-secondary" href="/download/thanks/">Download</a></article>"""
+<h3 id="mac-title">Blowhorn for Mac</h3>
+<ul class="download-facts">
+<li>Version {VERSION}</li>
+<li data-release="mac-date" hidden></li>
+</ul>
+<a class="button button-secondary" href="/download/thanks/">Download</a>
+<a href="{RELEASE_NOTES}">Release notes</a>
+<a href="{MAC_CHECKSUM}">SHA256SUMS.txt</a>
+</article>"""
 
 TOOLS = """<article class="card download-card download-card-cli"><h3>The Blowhorn CLI</h3>
 <a href="/docs/how-to/set-up/install-the-app/#the-blowhorn-command">Set up the CLI</a><a href="/docs/reference/cli/">CLI reference</a></article>
@@ -45,7 +60,18 @@ def page(state="soon", hero=None, mac=MAC, tools=TOOLS, **drop):
         form = form.replace(old, "")
     if hero is None:
         hero = HERO.format(windows=HERO_WINDOWS if state == "preview" else "")
-    windows = f'<div class="download-card {cls}"><button type="button" id="windows-notify-toggle" hidden>{toggle}</button>{form}</div>'
+    windows_metadata = ""
+    if state == "preview":
+        windows_metadata = f"""<h3 id="windows-title">Blowhorn for Windows <span class="download-badge">Preview</span></h3>
+    <ul class="download-facts">
+    <li>Version {VERSION}</li>
+    <li data-release="windows-date" hidden></li>
+    </ul>
+    <a href="{RELEASE_NOTES}">Release notes</a>
+    <a href="/docs/how-to/set-up/install-on-windows-preview/">Install guide</a>
+    <a href="{WINDOWS_CHECKSUM}">SHA-256</a>"""
+
+    windows = f'<div class="download-card {cls}">{windows_metadata}<button type="button" id="windows-notify-toggle" hidden>{toggle}</button>{form}</div>'
     return f"<main>{hero}{mac}{windows}{tools}</main>"
 
 
@@ -89,6 +115,55 @@ class CheckDownloadPageTest(unittest.TestCase):
         self.assertTrue(check.problems(page("preview", hero=shown), True, VERSION))
         other = HERO.format(windows=HERO_WINDOWS.replace(VERSION, "9.9.9"))
         self.assertTrue(check.problems(page("preview", hero=other), True, VERSION))
+
+    def test_step_one_windows_requires_checksum_and_smartscreen_instructions(self):
+        for old, new in (
+            (f'href="{WINDOWS_CHECKSUM}"', 'href="/wrong.sha256"'),
+            ("Windows SmartScreen", "Windows warning"),
+            ("More info", "Details"),
+            ("Run anyway", "Continue"),
+        ):
+            hero = HERO.format(windows=HERO_WINDOWS.replace(old, new))
+            self.assertTrue(
+                check.problems(page("preview", hero=hero), True, VERSION),
+                old,
+            )
+
+    def test_preview_windows_card_requires_matching_release_metadata(self):
+        for old, new in (
+            (f'href="{RELEASE_NOTES}"', 'href="/wrong"'),
+            (f'href="{WINDOWS_CHECKSUM}"', 'href="/wrong.sha256"'),
+            (' data-release="windows-date"', ""),
+            (
+                '<h3 id="windows-title">',
+                '<h3 id="windows-title"><img class="windows-logo" src="/windows.svg" alt="">',
+            ),
+        ):
+            preview = page("preview")
+            marker = '<div class="download-card download-card-windows">'
+            before, windows_html = preview.split(marker, 1)
+            self.assertIn(old, windows_html)
+            broken = before + marker + windows_html.replace(old, new, 1)
+            self.assertTrue(check.problems(broken, True, VERSION), old)
+
+    def test_mac_card_requires_matching_release_metadata(self):
+        for old, new in (
+            (' data-release="mac-date"', ""),
+            (
+                f'<a href="{RELEASE_NOTES}">Release notes</a>',
+                '<a href="/wrong">Release notes</a>',
+            ),
+            (
+                f'<a href="{MAC_CHECKSUM}">SHA256SUMS.txt</a>',
+                '<a href="/wrong">SHA256SUMS.txt</a>',
+            ),
+            (
+                '<h3 id="mac-title">',
+                '<h3 id="mac-title"><img class="windows-logo" src="/windows.svg" alt="">',
+            ),
+        ):
+            broken = page("soon").replace(old, new)
+            self.assertTrue(check.problems(broken, False, VERSION), old)
 
     def test_step_one_mac_download_goes_to_the_thanks_page(self):
         broken = HERO.format(windows="").replace('href="/download/thanks/"', 'href="/download/"')

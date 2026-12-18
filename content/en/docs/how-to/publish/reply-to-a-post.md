@@ -10,7 +10,7 @@ and the reply in `Message Text`, approve the activity, and run `blowhorn
 comment`:
 
 ```bash
-blowhorn content upsert --payload '{"Platform":"linkedin","Profile":"company","Comment on":"https://www.linkedin.com/feed/update/urn:li:activity:123/","Message Text":"Great post!","Approved?":"yes"}'
+blowhorn content save --payload '{"Platform":"linkedin","Profile":"company","Comment on":"https://www.linkedin.com/feed/update/urn:li:activity:123/","Message Text":"Great post!","Approved?":"yes"}'
 blowhorn comment --platform linkedin --profile company --dry-run
 blowhorn comment --platform linkedin --profile company
 ```

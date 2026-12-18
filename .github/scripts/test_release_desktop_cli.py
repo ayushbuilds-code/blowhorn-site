@@ -164,15 +164,19 @@ class StampCaskTest(unittest.TestCase):
             "end\n",
             encoding="utf-8",
         )
-        bumper = self.product / "release/homebrew/bump-formula.py"
-        bumper.write_text(
+        # The product's xtask runs `bump-formula`; this stand-in does what it does to the seed.
+        xtask = self.product / "tools/bin/xtask.sh"
+        xtask.parent.mkdir(parents=True)
+        xtask.write_text(
+            "#!/usr/bin/env python3\n"
             "import argparse, pathlib, sys\n"
+            "assert sys.argv[1] == 'bump-formula'\n"
             "p = argparse.ArgumentParser()\n"
             "p.add_argument('--formula')\n"
             "p.add_argument('--version')\n"
             "p.add_argument('--sha256')\n"
             "p.add_argument('--check', action='store_true')\n"
-            "a = p.parse_args()\n"
+            "a = p.parse_args(sys.argv[2:])\n"
             "path = pathlib.Path(a.formula)\n"
             "text = path.read_text()\n"
             "if a.check:\n"
@@ -180,6 +184,7 @@ class StampCaskTest(unittest.TestCase):
             "path.write_text(text.replace('__VERSION__', a.version.lstrip('v')).replace('__SHA256__', a.sha256))\n",
             encoding="utf-8",
         )
+        xtask.chmod(0o755)
         self.tap = self.root / "tap"
         (self.tap / "Casks").mkdir(parents=True)
         self.calls = []
@@ -192,9 +197,9 @@ class StampCaskTest(unittest.TestCase):
 
         def run(args, cwd=None, env=None, timeout=120):
             self.calls.append((list(args), cwd, env))
-            if args[0] == sys.executable or args[0].endswith("python") or args[0].endswith("python3"):
+            if args[0].endswith("xtask.sh"):
                 import subprocess
-                result = subprocess.run(args, check=False)
+                result = subprocess.run(args, cwd=cwd, check=False)
                 if result.returncode != 0:
                     raise stamp_cask.StampError("bumper failed")
             return ""
@@ -216,6 +221,12 @@ class StampCaskTest(unittest.TestCase):
         self.assertIn(f'sha256 "{sha}"', text)
         self.assertNotIn("__VERSION__", text)
         self.assertFalse(any(call[0][0] == "git" for call in self.calls))
+        xtask = str(self.product / "tools/bin/xtask.sh")
+        bumps = [call for call in self.calls if call[0][0] == xtask]
+        self.assertEqual([call[0][1] for call in bumps], ["bump-formula", "bump-formula"])
+        self.assertIn("--sha256", bumps[0][0])
+        self.assertEqual(bumps[1][0][-1], "--check")
+        self.assertTrue(all(call[1] == self.product for call in bumps))
 
     def test_refuses_a_missing_seed(self):
         (self.product / "release/homebrew/Casks/blowhorn.rb").unlink()

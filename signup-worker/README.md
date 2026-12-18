@@ -80,6 +80,13 @@ provider's RFC 8058 one-click request (`POST` with
 `List-Unsubscribe=One-Click`, the token only in the query string) marks the
 row unsubscribed and returns 200. Both are covered by tests.
 
+**Retention.** The privacy policy promises that unsubscribed rows are
+deleted after 90 days. The cron trigger (every 15 minutes) enforces it:
+each run deletes signups whose `unsubscribed_at` is at or before 90 days
+ago, alongside the rate-limit prune and the support-forward retry. Each
+prune runs on its own, so one failure never skips the other, and active
+rows are never pruned.
+
 **Release dependency:** the Cloud email route must be live, the templates
 stored there, and a token minted and set as `CLOUD_EMAIL_TOKEN`. Until then
 the Worker skips the send (`skipped_no_token`) and signups behave as before.
@@ -179,6 +186,11 @@ deploy this worker by hand without running `resolve-d1.sh` first,
 or wrangler will fail on the placeholder.
 
 ## Tests
+
+`python3 signup-worker/test_signup_lookup.py` verifies the signup query uses
+its `(email, kind)` lookup index for both topic shapes in local SQLite, and
+that the two partial uniqueness indexes still reject duplicate rows. The
+lookup index changes query planning only; submitting the form behaves the same.
 
 `node --test signup-worker/worker.test.mjs` (also run by the
 deploy workflow). The tests inject an in-memory fake for the six

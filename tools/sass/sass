@@ -1,0 +1,12 @@
+#!/bin/sh
+# Dart Sass for Hugo, always from the pinned sass-embedded package.
+#
+# Hugo compiles Docsy's SCSS by running `sass --embedded` from PATH. npm links
+# node_modules/.bin/sass to whichever installed package claims that name last:
+# npm 10 also installs the pure-JS `sass` package (a dependency of
+# sass-embedded's fallback packages), and when its bin wins, `sass --embedded`
+# exits with "unavailable in pure JS mode". The `_hugo` npm script and the
+# script tests put this directory ahead of node_modules/.bin so Hugo always
+# reaches sass-embedded's native compiler.
+here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd) || exit 1
+exec node "$here/../../node_modules/sass-embedded/dist/bin/sass.js" "$@"

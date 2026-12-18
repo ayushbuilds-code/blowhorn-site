@@ -4,6 +4,12 @@
   front matter, an optional matrix (front matter `matrix`), the Markdown body
   in .prose, then the other manual pages as cards. Claims not taken from a
   platform's own pages are labelled Hypothesis in the copy. */ -}}
+{{ define "head" }}
+    {{- if and (not .IsPage) (eq (getenv "HUGO_PREVIEW") "true") }}
+    {{- $shelfStyle := resources.Get "css/field-manual-bookshelf.css" | minify | fingerprint }}
+    <link rel="stylesheet" href="{{ $shelfStyle.RelPermalink }}">
+    {{- end }}
+{{ end }}
 {{ define "main" }}
     {{- $p := .Params }}
     {{- $hub := site.GetPage "/field-manual" }}
@@ -73,6 +79,27 @@
         {{- with $pages }}
         <section class="fm-section" aria-labelledby="fm-more-title">
           <div class="section-head"><h2 id="fm-more-title" class="h2">{{ if $.IsPage }}More from the Field Manual{{ else }}The briefings{{ end }}</h2></div>
+          {{- if and (not $.IsPage) (eq (getenv "HUGO_PREVIEW") "true") }}
+          <ul class="fm-bookshelf" aria-label="Platform briefings bookshelf">
+            {{- range $i, $path := slice "/field-manual/linkedin" "/field-manual/x" "/field-manual/reddit" "/field-manual/hacker-news" "/field-manual/bluesky" "/field-manual/youtube" }}
+            {{- with site.GetPage $path }}
+            <li class="fm-book">
+              <a class="fm-book-link" href="{{ .RelPermalink }}">
+                <span class="fm-book-front">
+                  <span class="fm-book-volume" aria-hidden="true">{{ printf "%02d" (add $i 1) }}</span>
+                  <span class="fm-book-title">{{ .LinkTitle }}</span>
+                </span>
+                {{- with .Params.plate }}
+                <span class="fm-book-art" aria-hidden="true">
+                  <img src="{{ printf "assets/brand/mascot/field-manual/%s" .file | relURL }}" alt="" width="{{ .w | default 1280 }}" height="{{ .h | default 720 }}" loading="lazy" decoding="async">
+                </span>
+                {{- end }}
+              </a>
+            </li>
+            {{- end }}
+            {{- end }}
+          </ul>
+          {{- end }}
           <ul class="grid grid-3">
             {{- range $i, $f := . }}
             <li class="card {{ partial "card-variant.html" (dict "i" $i "grid" "grid-3" "n" (len $pages)) }}">

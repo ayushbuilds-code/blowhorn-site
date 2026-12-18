@@ -18,10 +18,18 @@ An activity is pending when "Approved?" says `yes` or `true`, "Date Promoted"
 is empty, "Promote On" is due or blank, and the profile and platform
 resolve. `--check-queue` lists the pending activities without publishing
 anything, opening no browser and hitting no API. `--dry-run` walks the
-whole run, printing what would go out, and marks nothing done.
+whole run, printing what would go out, and marks nothing done. Its summary
+is a simulation, not a publishing result: simulated rows are counted under
+`Simulated`, never `Succeeded`, the status reads `simulation completed -
+publishing not validated`, and the stages under the summary say which were
+validated (queue validation, and authentication where a sign-in or
+credential check ran) and which were skipped (compose editor interaction,
+text input and post submission; the editor stages are not applicable on an
+API platform). A dry run that simulates cleanly therefore does not prove
+the editor or typing would work on the real run. A dry run whose profile the account check refuses (signed in as another account, or no account confirmed) ends with exit 1 and says the reason whole above the summary table, so a script can tell it from a passing rehearsal. A live run the account check stops exits 1 too, under `--profile all` as well: nothing is sent for the refused profile or activity, and with `-v` the summary reads `failed: the account check refused the post`. The `comment` queue does the same, reading `failed: the account check refused the comment`. Neither exits 1 for this when the same run sent or clicked something your account could not record, so that a retried job does not send it twice.
 
 `--dry-run --payload-stdin` is a dry fire of one post that is not saved:
-the post's values (the fields `content upsert` takes, naming one Profile and
+the post's values (the fields `content save` takes, naming one Profile and
 one Platform) arrive as JSON on stdin and take the same dry run, printing
 each stage as it is reached (`Dry fire · signin · signed in to LinkedIn`).
 It writes nothing to your Blowhorn account - no post, routine, ledger entry

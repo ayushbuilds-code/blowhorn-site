@@ -61,6 +61,8 @@ SITE_ONLY_COLORS = {
     "status-bg", "status-ink",
     "mark-claude", "mark-deepseek", "mark-openai",
     "proof-flag-bg", "proof-flag-ink", "print-ink", "ai-soon-ink",
+    # Docs reading ink (issue #1216, DESIGN.md "Docs reading").
+    "ink-prose", "ink-nav",
 }
 
 # Type styles the site may add, by name. `label` is the only one today: the

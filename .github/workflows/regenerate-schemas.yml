@@ -1,0 +1,94 @@
+name: Regenerate schemas
+
+# Manual only. Checks out one named branch of the private product, runs
+# `make schemas-generate` and pushes one regeneration commit to that branch
+# when files changed. Never a pull request, fork or schedule trigger.
+#
+# The logs here are public: every command's output goes to a log under
+# RUNNER_TEMP that is never printed (.github/scripts/regenerate-schemas/regen.py);
+# only fixed labels and exit statuses show. No cache, no job summary, no artifact.
+#
+# BLOWHORN_RELEASE_TOKEN (blowhorn-ai org secret, selected for blowhorn and
+# blowhorn-site; the token cut-desktop-release.yml already pushes with) is
+# passed to the push step alone. The checkout and generate steps read with the
+# read-only DMG_SOURCE_TOKEN. The default branch is refused and the push is
+# never forced.
+#
+# Run: gh workflow run regenerate-schemas.yml -R blowhorn-ai/blowhorn-site -f branch=<blowhorn branch>
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "Blowhorn branch to regenerate (never the default branch)"
+        required: true
+        type: string
+
+run-name: Regenerate schemas
+
+permissions:
+  contents: read
+
+concurrency:
+  group: regenerate-schemas-${{ inputs.branch }}
+  cancel-in-progress: false
+
+jobs:
+  regenerate:
+    name: regenerate (output withheld)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the branch (output withheld)
+        env:
+          BRANCH: ${{ inputs.branch }}
+          DMG_SOURCE_TOKEN: ${{ secrets.DMG_SOURCE_TOKEN }}
+        run: python3 .github/scripts/regenerate-schemas/regen.py check "$BRANCH"
+
+      - name: Check out the product branch (read-only)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: blowhorn-ai/blowhorn
+          ref: ${{ inputs.branch }}
+          token: ${{ secrets.DMG_SOURCE_TOKEN }}
+          path: product
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 11.1.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+
+      - name: Install the product's pinned Rust toolchain
+        run: |
+          set -euo pipefail
+          if ! command -v rustup >/dev/null 2>&1; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
+          fi
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.cargo/bin:$PATH"
+          test -f product/engine/rust/rust-toolchain.toml
+          cd product/engine/rust && timeout 600 rustup toolchain install
+
+      - name: Generate (output withheld)
+        env:
+          PRODUCT_DIR: product
+        run: python3 .github/scripts/regenerate-schemas/regen.py generate
+
+      - name: Push one regeneration commit (write token, output withheld)
+        env:
+          BRANCH: ${{ inputs.branch }}
+          PRODUCT_DIR: product
+          BLOWHORN_RELEASE_TOKEN: ${{ secrets.BLOWHORN_RELEASE_TOKEN }}
+        run: python3 .github/scripts/regenerate-schemas/regen.py push "$BRANCH"

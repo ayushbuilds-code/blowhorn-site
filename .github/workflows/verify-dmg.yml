@@ -130,27 +130,29 @@ jobs:
           test -f product/engine/rust/rust-toolchain.toml
           (cd product/engine/rust && rustup toolchain install)
 
-      - name: Install the desktop package and the walk's venv
+      - name: Install the desktop package
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/build-dmg"
           (cd product/desktop && python3 ../../.github/scripts/build-dmg/timed_run.py \
             --label "desktop install" --timeout-minutes 10 --log "$RUNNER_TEMP/build-dmg/install.log" \
             -- pnpm install --frozen-lockfile --ignore-scripts)
-          (cd product && python3 -m venv venv && python3 ../.github/scripts/build-dmg/timed_run.py \
-            --label "walk venv" --timeout-minutes 10 --log "$RUNNER_TEMP/build-dmg/venv.log" \
-            -- venv/bin/python -m pip install --disable-pip-version-check -r engine/requirements-dev.txt)
 
       - name: Let LaunchServices start Chrome on the runner
         run: bash .github/scripts/build-dmg/prepare_chrome.sh
 
+      # A plain checkout build, not the product's check-host-target-build.mjs:
+      # that script asserts every crate is Fresh after a release's engine build,
+      # so on this runner, which builds no engine first, it compiles everything
+      # and then fails by design.
       - name: Build the checkout's Rust binaries the verify launches against
         run: |
           set -euo pipefail
           export PATH="$HOME/.cargo/bin:$PATH"
-          python3 .github/scripts/build-dmg/timed_run.py \
+          cd product
+          python3 "$GITHUB_WORKSPACE/.github/scripts/build-dmg/timed_run.py" \
             --label "checkout rust binaries" --timeout-minutes 30 --log "$RUNNER_TEMP/build-dmg/engine.log" \
-            -- node product/desktop/scripts/check-host-target-build.mjs --build --repo "$PWD/product"
+            -- tools/bin/xtask.sh build-engine --checkout
 
       - name: Verify the DMG (output withheld)
         env:

@@ -19,7 +19,7 @@
     "Find the latest posts mentioning our project since Monday and list the ones worth a reply.",
     "Write tomorrow's X row in my voice from this changelog and leave it unapproved."
   ],
-  "commands": "blowhorn post --platform x --profile all --amplify \"https://x.com/<handle>/status/<id>\" --dry-run\nblowhorn find --platform x --query \"blowhorn\" --since 2026-10-12 --limit 25\nblowhorn content list --pending --json",
+  "commands": "blowhorn post --platform x --profile all --amplify \"https://x.com/<handle>/status/<id>\" --dry-run\nblowhorn content list --pending --json",
   "commands_lang": "bash",
   "uses": [
     {
@@ -28,7 +28,7 @@
     },
     {
       "t": "Listening",
-      "b": "blowhorn find searches posts with filters for author, mentions, language and dates, so Grok can bring you the conversations worth joining."
+      "b": "blowhorn content list --pending shows what is waiting to go out, so Grok can surface the rows that need your eye."
     },
     {
       "t": "In your voice",
@@ -70,7 +70,7 @@
       {
         "label": "Read the setup guide",
         "href": "/docs/how-to/set-up/connect-mcp-client/#grok-bot",
-        "kind": "secondary"
+        "kind": "ghost"
       }
     ]
   }

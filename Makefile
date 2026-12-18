@@ -17,7 +17,8 @@ include .github/build/Makefile.show-help.mk
 #-----------------------------------------------------------------------------
 # blowhorn.ai is a Hugo site with Docsy as a Hugo module, built like
 # layer5io/docs. You need Go (Hugo modules), Node.js and npm (the pinned
-# hugo-extended and postcss come from package.json), Python 3 (checks) and make.
+# hugo-extended, postcss and Dart Sass come from package.json), Python 3 (checks)
+# and make.
 #
 # MAIN TARGETS (the website targets of the blowhorn repository, mirrored so the
 # two repositories share one vocabulary; the layer5io/docs names
@@ -101,14 +102,14 @@ include .github/build/Makefile.show-help.mk
 #                      (pr-guards.yml).
 #   pr-docs-sync       Fail if content/en/docs/ changed without a matching
 #                      blowhorn PR link or the site-only label.
-#   pr-emdash          Fail if the pull request title or body contains an
-#                      em dash.
+#   pr-emdash          Fail if committed content added by the pull request
+#                      contains an em dash.
 #   copilot-pr-handle  Mark a Copilot draft PR ready and approve pending runs
 #                      for its current head.
 #   check              site-check, test-scripts and workflow-check.
 #   ci                 setup-ci, then every check site.yml and workflow-checks.yml run.
 #   dmg-check          Sanity-check a disk image: make dmg-check DMG=path/to/file.dmg
-#   dmg-resolve, dmg-windows, dmg-download, dmg-package, dmg-release,
+#   dmg-resolve, dmg-windows, dmg-download, dmg-cli, dmg-package, dmg-release,
 #   dmg-pin-download, dmg-sync-docs
 #                      The steps of publish-dmg.yml (see docs/distribution.md).
 #   dmg-verify         Optional local macOS check of a packaged DMG's
@@ -184,12 +185,14 @@ REF ?= master
 
 ## Verify required commands and local dependencies are present.
 check-deps:
-	@echo "Checking for npm, hugo and postcss (node_modules/.bin from 'make setup', or system installs)..."
+	@echo "Checking for npm, hugo and postcss (node_modules/.bin from 'make setup', or system installs) and Dart Sass (sass-embedded)..."
 	@command -v npm > /dev/null || { echo "Error: 'npm' not found. Please install Node.js and npm."; exit 1; }
 	@test -x node_modules/.bin/hugo || command -v hugo > /dev/null || { echo "Error: no 'hugo' found. Run 'make setup' for the pinned hugo-extended, or install Hugo (https://gohugo.io/installation/)."; exit 1; }
 	@test -x node_modules/.bin/postcss || command -v postcss > /dev/null || { echo "Error: no 'postcss' found (Docsy's stylesheets need it). Run 'make setup'."; exit 1; }
+	@tools/sass/sass --embedded --version > /dev/null 2>&1 || { echo "Error: tools/sass/sass cannot run sass-embedded's native Dart Sass (Hugo compiles Docsy's SCSS with it). Run 'make setup'."; exit 1; }
 	@if test -x node_modules/.bin/hugo; then echo "hugo: node_modules/.bin/hugo (pinned)."; else echo "hugo: $$(command -v hugo) (system; 'make setup' installs the pinned one)."; fi
 	@if test -x node_modules/.bin/postcss; then echo "postcss: node_modules/.bin/postcss (pinned)."; else echo "postcss: $$(command -v postcss) (system)."; fi
+	@echo "sass: tools/sass/sass (pinned sass-embedded $$(tools/sass/sass --version))."
 	@echo "Dependencies check passed."
 
 ## Verify Go is installed locally.
@@ -209,7 +212,7 @@ help: show-help
 # LOCAL BUILDS
 # ---------------------------------------------------------------------------
 
-## Install blowhorn.ai dependencies (the pinned Hugo extended and postcss) on your local machine.
+## Install blowhorn.ai dependencies (the pinned Hugo extended, postcss and Dart Sass) on your local machine.
 setup:
 	npm install
 
@@ -354,6 +357,10 @@ validate-html: site-build
 check-docs-headings:
 	python3 .github/scripts/check_docs_headings.py $(or $(HEADINGS_DIR),$(BUILD_DIR))
 
+## Fail if a built docs page contains a <del> element (strikethrough is off in hugo.toml; issue #1146).
+check-docs-strikethrough: site-build
+	python3 .github/scripts/check_docs_strikethrough.py $(BUILD_DIR)
+
 ## Build for production, then fail if a page, or a stylesheet or script it loads, requests another host.
 check-third-party: site-build
 	python3 .github/scripts/check-third-party.py $(BUILD_DIR)
@@ -418,7 +425,7 @@ check-platform-pages: site-build
 	python3 .github/scripts/check_platform_pages.py $(BUILD_DIR)
 
 ## Build for production once, then validate-html, check-links, check-third-party and check-urls, plus check-schemas (what site.yml runs).
-site-check: check-schemas validate-html check-docs-headings check-links check-third-party check-security-headers check-urls check-no-internal check-theme check-platform-docs check-naming check-action-matrix check-platform-pages check-download-links check-download-page check-install-cta check-docs-layout check-feeds check-brand-kits check-tells check-tips check-api-reference check-tokens check-og-image
+site-check: check-schemas validate-html check-docs-headings check-docs-strikethrough check-links check-third-party check-security-headers check-urls check-no-internal check-theme check-platform-docs check-naming check-action-matrix check-platform-pages check-download-links check-download-page check-install-cta check-docs-layout check-feeds check-brand-kits check-tells check-tips check-api-reference check-tokens check-og-image
 
 ## Production build, then fail if any built page or script links to /releases/latest/download (an axi release can hold Latest; build download URLs from data/download.json).
 check-download-links: site-build
@@ -508,6 +515,10 @@ test-image-lightbox:
 test-platforms-clip:
 	node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test assets/js/platforms-clip.test.mjs
 
+## Unit tests for social-proof rotation pausing while the pointer or focus is inside the carousel.
+test-proof-rotation:
+	node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test assets/js/proof-rotation.test.mjs
+
 ## Unit tests for build-windows.yml's win11 path: how the product's packaging plan splits between win11 and the signing job.
 test-build-windows:
 	node --test .github/scripts/build-windows/package_part.test.mjs
@@ -516,16 +527,24 @@ test-build-windows:
 test-support:
 	node --test signup-worker/worker.test.mjs assets/js/support-form.test.mjs
 
+## Unit tests for the resources page category filtering, aria-pressed state and hash deep-linking.
+test-resources:
+	node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test assets/js/resources.test.mjs
+
+## Test Pagefind search modal open/close, focus restoration, focus trap and asset loading.
+test-pagefind-search:
+	node --test assets/js/pagefind-search.test.mjs
+
 ## The check-script tests that read a workflow file, so a workflow change can break them. They run in workflow-checks.yml, with the workflow lint. Any other test_*.py in .github/scripts is a site test and runs in site.yml (a new test defaults to the site).
-WORKFLOW_TESTS ?= test_build_dmg test_build_windows test_internal_catalog_mounts test_product_ci_run test_product_ci_tip test_publish_dmg_workflow test_release_desktop test_reuse_linux_gates test_site_preview test_sync_docs_workflow
+WORKFLOW_TESTS ?= test_cut_windows test_build_dmg test_build_windows test_internal_catalog_mounts test_product_ci_run test_product_ci_tip test_publish_dmg_workflow test_regenerate_schemas test_release_desktop test_reuse_linux_gates test_site_preview test_sync_docs_workflow
 SITE_TESTS ?= $(filter-out $(WORKFLOW_TESTS),$(sort $(basename $(notdir $(wildcard .github/scripts/test_*.py)))))
 
 ## Unit tests for the check scripts that read a workflow file (WORKFLOW_TESTS). What workflow-checks.yml runs after the lint.
 test-scripts-workflows:
 	PYTHONPATH=.github/scripts python3 -m unittest $(WORKFLOW_TESTS)
 
-## The site's own tests: the other check-script tests in .github/scripts/, then the hero activity feed, download page, asset catalog, image lightbox, platforms clip, internal worker, support and win11 packaging-split tests. What site.yml runs.
-test-scripts-site: test-internal-worker test-activity-feed test-download test-asset-catalog test-image-lightbox test-platforms-clip test-support test-build-windows
+## The site's own tests: the other check-script tests in .github/scripts/, then the hero activity feed, download page, asset catalog, image lightbox, platforms clip, internal worker, support, win11 packaging-split, resources, pagefind search and proof-rotation tests. What site.yml runs.
+test-scripts-site: test-internal-worker test-activity-feed test-download test-asset-catalog test-image-lightbox test-platforms-clip test-proof-rotation test-support test-build-windows test-resources test-pagefind-search
 	PYTHONPATH=.github/scripts python3 -m unittest $(SITE_TESTS)
 
 ## Every check-script test: test-scripts-site, then test-scripts-workflows.
@@ -540,7 +559,7 @@ copilot-pr-handle:
 pr-docs-sync:
 	python3 .github/scripts/check_docs_sync_pairing.py
 
-## Fail if a pull request title or body contains an em dash. Use a hyphen instead.
+## Fail if committed content added by a pull request contains an em dash. Use a hyphen instead.
 pr-emdash:
 	python3 .github/scripts/check_pr_emdash.py
 
@@ -693,6 +712,10 @@ dmg-resolve:
 dmg-windows:
 	python3 .github/scripts/publish-dmg/windows.py
 
+## publish-dmg step 2b: with DMG_RUN_ID, verify that build-dmg.yml run (version, desktop-v tag commit, developer-id manifest matching the downloaded DMG, tarball sha256) and stage its CLI tarball and .sha256 in dist/cli/; without it, do nothing.
+dmg-cli:
+	python3 .github/scripts/publish-dmg/dmg_run.py
+
 ## publish-dmg step 2: download DMG_URL to dist/source.dmg over HTTPS (DMG_SOURCE_TOKEN only to GitHub hosts).
 dmg-download:
 	.github/scripts/publish-dmg/download.sh
@@ -788,6 +811,7 @@ clean:
 	setup-ci \
 	validate-html \
 	check-docs-headings \
+	check-docs-strikethrough \
 	check-third-party \
 	check-security-headers \
 	check-urls \
@@ -803,8 +827,11 @@ clean:
 	site-internal-verify \
 	test-internal-worker \
 	test-activity-feed \
+	test-proof-rotation \
 	test-download \
 	test-image-lightbox \
+	test-resources \
+	test-pagefind-search \
 	preview-internal \
 	check-blowhorn \
 	test-scripts \
@@ -827,6 +854,7 @@ clean:
 	dmg-resolve \
 	dmg-windows \
 	dmg-download \
+	dmg-cli \
 	dmg-package \
 	dmg-verify \
 	dmg-release \

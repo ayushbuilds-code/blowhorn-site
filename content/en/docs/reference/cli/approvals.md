@@ -17,7 +17,7 @@ The `blowhorn approvals` commands. Each one's `--help` prints the same text.
 
 ## blowhorn approvals approve
 
-Approve one approval request, named by its id (as approvals list prints it). Approving lifts the hold on its post and nothing else: a post that is not marked ready stays a draft until you mark it ready (content approve). `--note` keeps a note with the decision. Approval is a person's act: an agent, or a run with no terminal, is refused. `--dry-run` reads the request and says what would happen, and decides nothing.
+Approve one approval request, named by its id (as approvals list prints it). Approving lifts the hold on its post and nothing else: a post that is not marked ready stays a draft until you mark it ready (content approve). `--note` keeps a note with the decision. Deciding needs the Decide Content Item Approvals permission, and without it the decision is refused. `--dry-run` reads the request and says what would happen, and decides nothing.
 
 ```text
 blowhorn approvals approve [OPTIONS] ID
@@ -48,7 +48,7 @@ Output: json with `--json`, text otherwise.
 
 ## blowhorn approvals deny
 
-Deny one approval request, named by its id. Its post stays held and is never posted as it is: edit it to ask again, or delete it. `--note` keeps a note with the decision. Approval is a person's act: an agent, or a run with no terminal, is refused. `--dry-run` reads the request and says what would happen, and decides nothing.
+Deny one approval request, named by its id. Its post stays held and is never posted as it is: edit it to ask again, or delete it. `--note` keeps a note with the decision. Deciding needs the Decide Content Item Approvals permission, and without it the decision is refused. `--dry-run` reads the request and says what would happen, and decides nothing.
 
 ```text
 blowhorn approvals deny [OPTIONS] ID
@@ -78,7 +78,7 @@ Output: json with `--json`, text otherwise.
 
 ## blowhorn approvals list
 
-List the approval requests in your Blowhorn account, newest first: the posts it holds for a person's approval, usually because an AI app wrote them under a plan that includes approval before publishing. Each one's id, its post (activity, platform, profile and text, and whether it is marked ready), who wrote it and which AI app, and when. `--status` picks pending (the default), approved, denied, superseded or all. Needs the store: unreachable is exit 3.
+List the approval requests in your Blowhorn account, newest first: the posts it holds for approval. A post is held when your organization's plan includes approval before publishing and whoever wrote it, directly or through an AI app, does not hold the Decide Content Item Approvals permission. Each one's id, its post (activity, platform, profile and text, and whether it is marked ready), who wrote it and which AI app, and when. `--status` picks pending (the default), approved, denied, superseded or all. Needs the store: unreachable is exit 3.
 
 ```text
 blowhorn approvals list [OPTIONS]

@@ -7,7 +7,7 @@ name: Publish DMG release
 #   - Manual: Actions > Publish DMG release > Run workflow.
 #   - repository_dispatch (event type "publish-dmg") from the product repo's CI,
 #     with client_payload: {"version", "dmg_url", "arch", "draft", "notes",
-#     "windows_run_id"}. The contract is in docs/distribution.md.
+#     "windows_run_id", "dmg_run_id"}. The contract is in docs/distribution.md.
 #
 # Windows: with windows_run_id (a successful build-windows.yml run of the same
 # version and product tag), the fetch job verifies that run and stages its
@@ -17,6 +17,12 @@ name: Publish DMG release
 # the release carries the Mac build only, as before. Signing stays in
 # build-windows.yml, under the windows-preview-signing environment (master
 # only, no required reviewers, so it runs unattended); nothing here signs.
+#
+# CLI tarball: with dmg_run_id (a successful developer-id build-dmg.yml run of
+# the same version and desktop-vX.Y.Z commit), the fetch job verifies that run
+# against the downloaded DMG and stages its CLI tarball and .sha256, which
+# release.sh attaches in the same release create, so a stable release publishes
+# without waiting for an upload. Without it, release.sh waits as before.
 #
 # Every step that runs repository logic is a make target (dmg-resolve,
 # dmg-windows, dmg-download, dmg-package, dmg-release) backed by a script in
@@ -62,6 +68,10 @@ on:
         description: "Optional build-windows.yml run id whose installer goes on this release (same version, built from desktop-vX.Y.Z; empty for Mac only)"
         type: string
         default: ""
+      dmg_run_id:
+        description: "Optional build-dmg.yml run id (developer-id) whose CLI tarball goes on this release (same version and DMG; empty waits for an uploaded tarball)"
+        type: string
+        default: ""
   repository_dispatch:
     types:
       - publish-dmg
@@ -86,6 +96,7 @@ jobs:
       prerelease: ${{ steps.resolve.outputs.prerelease }}
       draft: ${{ steps.resolve.outputs.draft }}
       windows: ${{ steps.windows.outputs.windows }}
+      cli: ${{ steps.cli.outputs.cli }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -100,6 +111,7 @@ jobs:
           IN_DRAFT: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.draft || github.event.client_payload.draft }}
           IN_NOTES: ${{ github.event.inputs.notes || github.event.client_payload.notes }}
           IN_WINDOWS_RUN_ID: ${{ github.event.inputs.windows_run_id || github.event.client_payload.windows_run_id }}
+          IN_DMG_RUN_ID: ${{ github.event.inputs.dmg_run_id || github.event.client_payload.dmg_run_id }}
         run: make dmg-resolve
       # Before the DMG, so a Windows run that cannot be attached fails the
       # publish before anything is downloaded or created.
@@ -120,6 +132,16 @@ jobs:
           # example a GitHub API release-asset URL on a private repository).
           DMG_SOURCE_TOKEN: ${{ secrets.DMG_SOURCE_TOKEN }}
         run: make dmg-download
+      # After the DMG, because the run's manifest must match its digest.
+      - name: Fetch and verify the CLI tarball from the signed build
+        id: cli
+        env:
+          DMG_RUN_ID: ${{ steps.resolve.outputs.dmg_run_id }}
+          VERSION: ${{ steps.resolve.outputs.version }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PRODUCT_TOKEN: ${{ steps.resolve.outputs.dmg_run_id != '' && secrets.DMG_SOURCE_TOKEN || '' }}
+        run: make dmg-cli
       - name: Validate and name assets
         env:
           VERSION: ${{ steps.resolve.outputs.version }}

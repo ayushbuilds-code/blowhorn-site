@@ -4,7 +4,7 @@
   code on GitHub. No prices anywhere: prices live on /pricing/ only. */ -}}
 {{ define "main" }}
     {{- $mrot := partial "machines-rotation.html" . -}}
-    {{- $major := site.Data.integrations.major -}}
+    {{- $major := hugo.Data.integrations.major -}}
     {{- $names := dict "muster" "Muster" "battalion-map" "Battalion Map" "one-thunder" "One Thunder" "call-to-arms" "Call to Arms" -}}
     <main id="main" class="page showcase-page">
       <div class="wrap">
@@ -97,7 +97,7 @@
           </div>
           <div class="section-body">
             {{- $named := slice -}}
-            {{- range site.Data.integrations.platforms }}
+            {{- range hugo.Data.integrations.platforms }}
               {{- if eq .status "supported" }}{{ $named = $named | append (partial "integration-row.html" .).name }}{{ end }}
             {{- end }}
             <p>Blowhorn works with {{ delimit $named ", " }}.</p>

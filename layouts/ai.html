@@ -55,7 +55,7 @@
         {{- end }}
 
         {{- if not .IsPage }}
-        {{ partial "tells-callout.html" (merge site.Data.tells.callouts.agents (dict "id" "ai" "placement" "ai")) }}
+        {{ partial "tells-callout.html" (merge hugo.Data.tells.callouts.agents (dict "id" "ai" "placement" "ai")) }}
         {{- end }}
 
         {{- with $p.cards }}

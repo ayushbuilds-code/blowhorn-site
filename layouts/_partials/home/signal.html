@@ -95,7 +95,7 @@
             <h2 id="roles-title" class="display">Built for the people, and the agents, who carry the message.</h2>
           </div>
           <ul class="grid grid-3 section-body signal-roles">
-            {{- $roles := sort site.Data.roles.roles "weight" }}
+            {{- $roles := sort hugo.Data.roles.roles "weight" }}
             {{- range $i, $role := $roles }}
             {{- /* The whole card is the link (a.card-link: pointer, arrow
               cue chip, hover lift). No separate "Blowhorn for X" link: it
@@ -113,13 +113,13 @@
           </ul>
           <p class="usecases">
             <span class="label">Use cases</span>
-            {{- range site.Data.use_cases.use_cases }}
+            {{- range hugo.Data.use_cases.use_cases }}
             <a href="{{ printf "use-cases/%s/" .slug | relURL }}">{{ .name }}</a>
             {{- end }}
           </p>
           <p class="usecases">
             <span class="label">Solutions</span>
-            {{- range sort site.Data.solutions.solutions "weight" }}
+            {{- range sort hugo.Data.solutions.solutions "weight" }}
             <a href="{{ printf "solutions/%s/" .slug | relURL }}">{{ .name }}</a>
             {{- end }}
             <a href="{{ "solutions/" | relURL }}">All solutions</a>
@@ -135,10 +135,10 @@
               <img src="{{ "assets/brand/mascot/locked-6/major-6-hat-left.webp" | relURL }}" alt="Major Blowhorn, a teal rooster in a drill sergeant's campaign hat, pointing and shouting into his bullhorn" width="657" height="560">
             </figure>
             <div class="major-copy">
-              {{- $major := site.Data.integrations.major -}}
+              {{- $major := hugo.Data.integrations.major -}}
               {{- if not $major }}{{ errorf "signal home: set integrations.major" }}{{ end -}}
               {{- $named := slice -}}
-              {{- range site.Data.integrations.platforms }}
+              {{- range hugo.Data.integrations.platforms }}
                 {{- if and (eq .status "supported") (lt (len $named) 3) }}
                   {{- $p := partial "integration-row.html" . }}
                   {{- $named = $named | append $p.name }}

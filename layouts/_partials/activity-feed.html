@@ -11,9 +11,9 @@
    to data/platforms by id or name, without repeats, in platform weight order
    then unknown names as listed, three at most with a +N badge past that.
    docs/activity-feed.md */ -}}
-{{- $feed := index site.Data "activity_feed.examples" -}}
+{{- $feed := index hugo.Data "activity_feed.examples" -}}
 {{- if not $feed -}}
-  {{- with index site.Data "activity_feed" -}}
+  {{- with index hugo.Data "activity_feed" -}}
     {{- $feed = index . "examples" -}}
   {{- end -}}
 {{- end -}}
@@ -24,7 +24,7 @@
 {{- $first := index $feed.data 0 -}}
 {{- if not $first }}{{ errorf "activity feed: data/activity_feed.examples.json has no data" }}{{ end -}}
 {{- $platforms := dict -}}
-{{- range $id, $p := site.Data.platforms -}}
+{{- range $id, $p := hugo.Data.platforms -}}
   {{- $platforms = merge $platforms (dict $id (dict "name" (replaceRE ` \(.*\)$` "" $p.name) "logo" ($p.logo | relURL))) -}}
 {{- end -}}
 {{- $fp := index $platforms $first.platform -}}
@@ -32,7 +32,7 @@
 {{- /* Network badges for the static first example, as networksFor() and badgeStack() build them. */ -}}
 {{- $names := $first.networks | default (slice $fp.name) -}}
 {{- $known := slice -}}
-{{- range sort site.Data.platforms "weight" -}}
+{{- range sort hugo.Data.platforms "weight" -}}
   {{- $id := .key -}}
   {{- $bare := lower (replaceRE ` \(.*\)$` "" .name) -}}
   {{- range $names -}}

@@ -10,12 +10,13 @@ name: PR guards
 #     release, so a site-only docs edit is otherwise lost. The official
 #     docs-sync pull request (head branch docs-sync, body names its
 #     blowhorn-ai/blowhorn source) is the sync itself and is allowed.
-#   Em dash guard - the title and body must not contain an em dash
-#     (Unicode U+2014, or the HTML entities &mdash; or &#8212;). Use a
-#     hyphen instead. Ordinary hyphens and double-hyphen command flags pass.
+#   Em dash guard - added lines in the committed diff must not contain an
+#     em dash (Unicode U+2014 or an HTML entity for it). The pull request
+#     title and body are not inspected. Use a hyphen instead. Ordinary
+#     hyphens and double-hyphen command flags pass.
 #
 # Run the same checks locally:
-#   make pr-guards PR_TITLE=... PR_BODY_FILE=... PR_LABELS=... PR_BASE_SHA=... PR_HEAD_SHA=...
+#   make pr-guards PR_LABELS=... PR_BASE_SHA=... PR_HEAD_SHA=...
 # Unit tests: make test-scripts
 
 on:
@@ -69,7 +70,11 @@ jobs:
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
 
-      - name: Reject an em dash in the pull request title or body
+      - name: Reject an em dash in committed content
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: make pr-emdash

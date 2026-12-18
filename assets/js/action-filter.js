@@ -54,6 +54,13 @@
         }
       });
     });
+    // Reveal the full catalog before following a category link.
+    document.querySelectorAll('[data-plat-panel="category"] a[href^="#cat-"]').forEach(function (link) {
+      link.addEventListener("click", function (ev) {
+        if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
+        apply(root, "");
+      });
+    });
     var hash = (window.location.hash || "").replace(/^#/, "");
     var start = "";
     if (hash.indexOf("action-") === 0) start = hash.slice("action-".length);
@@ -62,6 +69,13 @@
       var next = (window.location.hash || "").replace(/^#/, "");
       if (next.indexOf("action-") === 0) apply(root, next.slice("action-".length));
       else if (!next) apply(root, "");
+      else if (next.indexOf("cat-") === 0) {
+        var target = document.getElementById(next);
+        if (target && root.contains(target)) {
+          apply(root, "");
+          target.scrollIntoView();
+        }
+      }
     });
   }
 

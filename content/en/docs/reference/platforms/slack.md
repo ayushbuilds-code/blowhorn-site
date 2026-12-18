@@ -15,7 +15,12 @@ ad-hoc message with no queue activity.
 
 ## Limits
 
-No limits are recorded for Slack.
+The limits Blowhorn knows for Slack.
+
+| Limit | Value |
+|---|---|
+| Post | 40000 |
+| Reply | 40000 |
 
 <!-- END generated limits -->
 

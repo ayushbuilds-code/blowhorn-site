@@ -4,7 +4,7 @@
   Context: dict "placement" (required, one of data/tells.json placements; it
   becomes utm_content) and "page" (home, checks or agents; default home).
   An unknown page or placement fails the build. */ -}}
-{{- $t := site.Data.tells -}}
+{{- $t := hugo.Data.tells -}}
 {{- $page := .page | default "home" -}}
 {{- $placement := .placement -}}
 {{- if not (in $t.placements $placement) -}}

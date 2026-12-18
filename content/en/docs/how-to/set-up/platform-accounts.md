@@ -47,6 +47,11 @@ when the profile records no account for the platform yet. To fix each:
   new account, unmap the old one with
   `blowhorn profile accounts <profile> --unmap <id>`, sign in as the new
   account, and run `blowhorn profile status --check-sessions`, which records it.
+- **The signed-in page names no username.** Blowhorn asks the platform's own
+  account endpoint (Reddit and LinkedIn) for it in the same session. If that
+  gives no name either, the run stops as "account not confirmed" rather than
+  "wrong account"; a different user id or a different name still stops as a
+  wrong account. Run `blowhorn profile status --check-sessions` and try again.
 - **Nobody was signed in, and the sign-in did not take.** Sign in by hand in
   the profile's mapped Chrome profile (below), then run the activity again.
 - **No account is recorded.** Run `blowhorn profile status --check-sessions`
@@ -75,8 +80,11 @@ LinkedIn's sign-in page, sign in there, then choose **Discover** at the top of t
 list.
 
 Once Blowhorn sees the sign-in, it records it as the profile's account in your
-Blowhorn account, and the row says it found you signed in. Home's **Connect an account**
-button opens the same steps for your own profile. The set-up steps hold only that
+Blowhorn account, and the row says it found you signed in. Home's **Connect a social account**
+button opens the same steps for your own profile. Home offers it only once Blowhorn has read
+your accounts and found none connected, with a line saying you're signed in to Blowhorn and a
+social account is what's missing; while your accounts can't be read, Home offers no button
+rather than guess. The set-up steps hold only that
 guidance and **Open in Chrome**: they have no fields to fill in and never ask for a
 password. An account Blowhorn should sign in to for you with a stored
 username and password is set up from Terminal only (below).
@@ -106,12 +114,14 @@ Each keeps a persistent Chrome session. Refresh it with `profile auth`.
 Under the default extension launch mode this is a sign-in by hand: a session
 that is already signed in is confirmed as it stands; otherwise the sign-in
 page opens, nothing is typed, and you finish signing in.
-With `--chrome-launch cdp` or `persistent`, and a username and password
+With `--chrome-launch cdp`, and a username and password
 stored in the profile's credential in your
 account (`LI_USERNAME` and `LI_PASSWORD`, `X_USERNAME` and `X_PASSWORD`,
 `RDDT_USERNAME` and `RDDT_PASSWORD`, written with `blowhorn profile set`;
 the app never asks for them), the login is attempted for you; otherwise
 the browser opens and you sign in by hand.
+The `persistent` launch mode, including `auto` when your Chrome is not
+ready to attach, is refused for `profile auth` and signs nothing in.
 
 ```bash
 blowhorn profile auth --platform linkedin --profile ada
@@ -120,8 +130,8 @@ blowhorn profile auth --platform reddit --profile ada
 ```
 
 With `--headless` the browser still opens as a background window and the
-manual sign-in is skipped: only the `cdp` and `persistent` launch modes
-attempt the automated login. A
+manual sign-in is skipped: only the `cdp` launch mode
+attempts the automated login. A
 CAPTCHA or second-factor challenge always hands back to you: unattended
 runs never wait for a person.
 

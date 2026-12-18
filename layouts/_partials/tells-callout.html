@@ -10,9 +10,9 @@
     "secondary" optional text link after the check, to "secondary_page"
                 (a data/tells.json page; default agents)
   A callout from data/tells.json callouts passes straight through with
-  merge: (merge site.Data.tells.callouts.compare (dict "id" .. "placement" ..)). */ -}}
+  merge: (merge hugo.Data.tells.callouts.compare (dict "id" .. "placement" ..)). */ -}}
 {{- $id := printf "%s-tells-title" .id -}}
-{{- $art := site.Data.tells.home -}}
+{{- $art := hugo.Data.tells.home -}}
         <section class="agent-section tells-callout glass" aria-labelledby="{{ $id }}">
           <figure class="tells-callout-art" aria-hidden="true">
             <img src="{{ $art.art_640 | relURL }}" srcset="{{ $art.art_640 | relURL }} 640w, {{ $art.art | relURL }} 1280w" sizes="(min-width: 720px) 20rem, 90vw" alt="" width="1280" height="720" loading="lazy">

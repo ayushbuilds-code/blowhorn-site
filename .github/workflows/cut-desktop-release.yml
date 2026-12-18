@@ -11,6 +11,13 @@ name: Cut desktop release
 # for Linux gates, sign, notarize, verify and cut the CLI tarball from the
 # signed DMG; attach the DMG and tarball to the public draft (and the DMG
 # to the private draft), publish both, and stamp the Homebrew cask.
+# In parallel with build-dmg.yml it calls build-windows.yml for the same
+# tagged commit. The publish job attaches the Windows preview installer, its
+# .sha256 and Blowhorn-Preview.cer to the public draft only when that build
+# and its smoke succeeded and the artifact verifies
+# (release-desktop/stage_cut_windows.py); otherwise it publishes the Mac
+# build only and logs why Windows was left out. The draft is published once,
+# so immutable releases can stay on.
 #
 # BLOWHORN_RELEASE_TOKEN (blowhorn-ai org secret, selected for blowhorn and
 # blowhorn-site) is passed only to the prepare checkout/push and the
@@ -195,10 +202,23 @@ jobs:
       APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
       BLOWHORN_DIAGNOSTICS_KEY: ${{ secrets.BLOWHORN_DIAGNOSTICS_KEY }}
 
+  windows:
+    name: Build and sign the Windows preview
+    needs: prepare
+    if: github.ref == 'refs/heads/master' && needs.prepare.outputs.ref != ''
+    uses: ./.github/workflows/build-windows.yml
+    with:
+      ref: ${{ needs.prepare.outputs.ref }}
+      version: ${{ needs.prepare.outputs.version }}
+    secrets:
+      DMG_SOURCE_TOKEN: ${{ secrets.DMG_SOURCE_TOKEN }}
+
   publish:
     name: Attach the DMG to both releases
-    needs: [prepare, build]
-    if: github.ref == 'refs/heads/master'
+    needs: [prepare, build, windows]
+    # The Mac release never waits on Windows succeeding: publish runs when the
+    # DMG build succeeded, whatever the Windows build concluded.
+    if: ${{ !cancelled() && github.ref == 'refs/heads/master' && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -217,6 +237,24 @@ jobs:
           name: blowhorn-cli-tarball
           path: dist
 
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.windows.result == 'success'
+        continue-on-error: true
+        with:
+          name: blowhorn-windows-preview
+          path: windows-artifact
+
+      - name: Stage the Windows preview installer, or log why it is left out
+        id: windows
+        env:
+          WINDOWS_RESULT: ${{ needs.windows.result }}
+          PRODUCT_REF: ${{ needs.prepare.outputs.ref }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          ARTIFACT_DIR: windows-artifact
+          GH_TOKEN: ${{ github.token }}
+          PRODUCT_TOKEN: ${{ secrets.DMG_SOURCE_TOKEN }}
+        run: python3 .github/scripts/release-desktop/stage_cut_windows.py
+
       - name: Check out the product for the cask stamp
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -233,6 +271,7 @@ jobs:
           HOMEBREW_TAP_TOKEN: ${{ secrets.BLOWHORN_RELEASE_TOKEN }}
           VERSION: ${{ needs.prepare.outputs.version }}
           SITE_TAG: ${{ inputs.site_tag }}
+          WINDOWS_STAGED: ${{ steps.windows.outputs.windows }}
         run: |
           set -euo pipefail
           tarball="dist/blowhorn-cli-${VERSION}-macos-universal.tar.gz"
@@ -241,12 +280,18 @@ jobs:
           if [[ "$VERSION" != *-* && -f "$tarball" && -f "${tarball}.sha256" ]]; then
             cli_flags=(--cli-tarball "$tarball" --cli-sha256 "${tarball}.sha256")
           fi
+          # Prereleases carry the Windows installer too, as publish-dmg.yml allows.
+          windows_flags=()
+          if [[ "$WINDOWS_STAGED" == "true" && -d dist/windows ]]; then
+            windows_flags=(--windows-dir dist/windows)
+          fi
           python3 .github/scripts/release-desktop/attach_dmg.py \
             --dmg "dist/Blowhorn-${VERSION}-universal.dmg" \
             --manifest dist/build-dmg-manifest.json \
             --version "$VERSION" \
             --site-tag "$SITE_TAG" \
-            "${cli_flags[@]}"
+            "${cli_flags[@]}" \
+            "${windows_flags[@]}"
           if [[ "$VERSION" == *-* ]]; then
             echo "prerelease ${VERSION}: not stamping the stable cask"
             exit 0

@@ -5,8 +5,14 @@ weight: 215
 ---
 
 
-Every command, the flags they share, and how a profile is resolved. Each command's flags and
-examples are on [its own page](#command-pages).
+The `blowhorn` command does in a terminal what the app does in its window: queue
+and publish posts, run and schedule activities, pause them, and read what
+happened. Use it for scripts, for scheduled work, or to let an AI agent give the
+orders. Setup adds it to your computer, and it uses the same account, profiles
+and Chrome mappings as the app. Start with `blowhorn --help`.
+
+This page covers every command, the flags they share, and how a profile is
+resolved. Each command's flags and examples are on [its own page](#command-pages).
 
 {{< major >}}Your agent gives the order. I carry it out. Once.{{< /major >}}
 
@@ -23,7 +29,7 @@ Use `blowhorn -h` (or `blowhorn --help`) to view help and command examples.
 
 **Every command's `--help` carries a description specific to that command and at least one worked example**, and commands with genuinely distinct modes carry one example per mode - a source, a platform, a sentinel value, or the preview-then-`--apply` pair. Where a command has a `--dry-run` or a preview posture, at least one example leads with it, so nothing in the help text sends, posts, or connects for real without saying so. Sentinel values are spelled out rather than left to be discovered: `--limit 0` means target-only mode on `follow` and "no limit" on `schedule tick`.
 
-This is a standing rule, not a one-off pass. `tests/test_cli_help_coverage.py` enforces it structurally - every registered command must expose a non-empty description and an examples epilog containing at least one example that runs that very command. No two commands may share a description or an examples block. Every example in every epilog is parsed by the real argument parser, so an example naming an option that does not exist fails the suite. A new command therefore cannot ship without contextual help and examples.
+This is a standing rule, not a one-off pass. Every registered command must expose a non-empty description and an examples epilog containing at least one example that runs that very command, and no two commands may share a description or an examples block; no test checks that part now. Every example in every epilog must name a real command and real flags, and `every_help_example_names_a_real_command_and_real_flags` (`engine/rust/cli/src/native/help.rs`) fails when one does not. A new command must not ship without contextual help and examples.
 
 The `blowhorn` command is one compiled program (the engine's Rust front door): it reads the command line and draws every help screen itself, and the app carries it with no Python. A command it does not answer yet is refused by name in the app's engine; in a source checkout it is handed to the Python engine in the checkout's virtualenv, which `tools/install.sh` creates (`pip install -r engine/requirements.txt` fills a fresh one). That hand-off, and the Python engine with it, is being retired.
 
@@ -63,9 +69,9 @@ Blowhorn drives only the installed Google Chrome ([requirements](/docs/reference
 - `cdp` attaches to a Chrome that is already open (it must be `ready` per `blowhorn chrome status`; your daily Chrome asks you to Allow the first connection of the run, a [dedicated attach Chrome](/docs/reference/chrome/#a-dedicated-attach-chrome-no-allow-dialog) does not, and the run works in its own visible window)
 - `auto` attaches when Chrome is ready and launches otherwise, saying `using blowhorn chrome (persistent): <next step>` once on stderr when it falls back.
 
-Resolved as the flag, then `BLOWHORN_CHROME_LAUNCH`, then `BLOWHORN_BROWSER_DRIVER`, then `defaults.chrome.launch_mode` in `.blowhorn.yaml`, then the built-in `extension`. `BLOWHORN_EXTENSION_ROLLBACK=1` selects `persistent` in place of `BLOWHORN_BROWSER_DRIVER=extension`, the file's value or the built-in. Any other value is refused before anything runs, naming the four. Every browser run needs the profile mapped with `blowhorn chrome map` first, in either mode: an unmapped profile you named is `ERROR` and exit 1, one reached through `--profile all` is one `WARNING` line and the walk continues.
+Resolved as the flag, then `BLOWHORN_CHROME_LAUNCH`, then `BLOWHORN_BROWSER_DRIVER`, then `defaults.chrome.launch_mode` in `.blowhorn.yaml`, then the built-in `extension`. Any other value is refused before anything runs, naming the four. Every browser run needs the profile mapped with `blowhorn chrome map` first, in either mode: an unmapped profile you named is `ERROR` and exit 1, one reached through `--profile all` is one `WARNING` line and the walk continues.
 
-A job `blowhorn schedule tick` or `trigger-now` runs resolves its own driver: the job's driver mode, then `BLOWHORN_BROWSER_DRIVER`, then `defaults.chrome.launch_mode`, then the built-in `extension`, with `BLOWHORN_EXTENSION_ROLLBACK=1` beating a job's `extension` as it beats `BLOWHORN_BROWSER_DRIVER=extension`, the file's value and the built-in. `blowhorn schedule tick` and `trigger-now` hand their `--chrome-launch` to every job they run, and a `tick` with none of its own leaves the launch mode unset so each job resolves its own. An explicit `--chrome-launch` on the tick still wins. `trigger-now` keeps a launch mode only when `--chrome-launch` or `BLOWHORN_CHROME_LAUNCH` chose it; otherwise its job resolves its own mode the same way.
+A job `blowhorn schedule tick` or `trigger-now` runs resolves its own driver: the job's driver mode, then `BLOWHORN_BROWSER_DRIVER`, then `defaults.chrome.launch_mode`, then the built-in `extension`. `blowhorn schedule tick` and `trigger-now` hand their `--chrome-launch` to every job they run, and a `tick` with none of its own leaves the launch mode unset so each job resolves its own. An explicit `--chrome-launch` on the tick still wins. `trigger-now` keeps a launch mode only when `--chrome-launch` or `BLOWHORN_CHROME_LAUNCH` chose it; otherwise its job resolves its own mode the same way.
 
 A forced `cdp` against a Chrome that is not ready is refused with `chrome status`'s next-step sentence; the run tells you to click Allow before it connects and waits up to 120 seconds for it; a connection still unanswered then is refused by name. A job `schedule tick` runs is unattended: it is told nothing and waits 20 seconds, so it fails by name rather than hangs. `trigger-now` is attended and gets the 120-second window and the notice. `blowhorn chrome status` shows the mode a run would use right now; see [Launch modes](/docs/reference/chrome/#launch-modes) and [Choose how Blowhorn reaches Chrome](/docs/how-to/settings/launch-mode/).
 
@@ -77,7 +83,7 @@ For commands that support multi-profile execution (`post`, `accept`, `follow`, `
 
 All commands accept `--dry-run`, but they do not all preview the same amount. `post`, `report`, `find`, `withdraw`, and `accept` run their real pipeline with every write suppressed, so they print what *would* happen. (`withdraw` goes further: preview is its default and it acts only when you pass `--apply` - for it `--dry-run` simply forces the preview it would have produced anyway. `accept` does the same on the received-invitations page. It opens the page, resolves the same Accept controls a real run would click, names everyone it found, and clicks nobody - see [Accepting incoming invitations](/docs/how-to/grow/accept-invitations/).)
 
-The remaining action commands - `follow`, `unfollow`, `comment`, and `analytics` - stop immediately and report `dry-run: no changes made` without doing any work.
+The remaining action commands - `follow`, `unfollow`, and `analytics` - stop immediately and report `dry-run: no changes made` without doing any work. `comment --target --message --dry-run` checks the profile, that it can act for the platform, and that the address is a post the platform can be commented on; it prints what it would send, or exits non-zero with the reason when a check fails.
 
 - `source --platform github` lists the audience and, on `--dry-run`, writes nothing; a real run stores one row per login and prints no email address.
 - `follow --platform github` and `star` are the exceptions inside that list: neither has a browser to stop before. So follow's preview performs the real follower walk and names exactly who would be followed - see [Previewing a GitHub follow run](/docs/how-to/grow/follow-on-github/#previewing-a-github-follow-run). And star's preview reads each repository's star state and names exactly which would be starred, issuing no PUT - see [Star repositories on GitHub](/docs/how-to/grow/star-on-github/).
@@ -95,7 +101,7 @@ The remaining action commands - `follow`, `unfollow`, `comment`, and `analytics`
 
 Either way nothing is published.
 
-Because the `COMMAND SUMMARY` footer is shown only when `-v` / `--verbose` is used, a dry run of one of the stop-early commands prints nothing at all without `-v` - except `source --platform github`, which lists the audience it would store. That silence is expected, not a failure.
+Because the `COMMAND SUMMARY` footer is shown only when `-v` / `--verbose` is used, a dry run of one of the stop-early commands (not `comment --target`, which prints its result) prints nothing at all without `-v` - except `source --platform github`, which lists the audience it would store. That silence is expected, not a failure.
 
 ## Command pages
 
@@ -114,11 +120,13 @@ and checked against it, so a page says what `--help` says.
 | [`blowhorn chrome`](/docs/reference/cli/chrome/) | blowhorn chrome: active-tab, attach-chrome, confirm, create-profile, discover, extension-enable, extension-install, extension-mode, extension-status, map, open, open-profile, profiles, remember, spaces-setup, status, suggest, unmap. |
 | [`blowhorn classify-url`](/docs/reference/cli/classify-url/) | Say what a link is, by the platform rules the engine keeps. |
 | [`blowhorn comment`](/docs/reference/cli/comment/) | Post LinkedIn, Reddit, or Bluesky comments from scheduled activities or ad-hoc target/message flags. |
+| [`blowhorn communities`](/docs/reference/cli/communities/) | List the subreddits a profile's Reddit account has joined, as kept on this computer. |
 | [`blowhorn config`](/docs/reference/cli/config/) | blowhorn config: get, path, set, show. |
-| [`blowhorn content`](/docs/reference/cli/content/) | blowhorn content: approve, delete, get, list, posts, upsert. |
+| [`blowhorn content`](/docs/reference/cli/content/) | blowhorn content: approve, delete, get, list, posts, save. |
 | [`blowhorn desktop`](/docs/reference/cli/desktop/) | blowhorn desktop: activity-kinds, build, install, start, status, update-channel. |
 | [`blowhorn diagnostics`](/docs/reference/cli/diagnostics/) | blowhorn diagnostics: bundle, bundle-preview, case-prepare, case-send. |
-| [`blowhorn find`](/docs/reference/cli/find/) | Search Bluesky and GitHub for posts, issues, and pull requests matching a query, with optional date, author, and relevancy filters. |
+| [`blowhorn find`](/docs/reference/cli/find/) | Search Bluesky, GitHub and Reddit for posts, issues, and pull requests matching a query, with optional date, author, and relevancy filters. |
+| [`blowhorn findings`](/docs/reference/cli/findings/) | blowhorn findings: list, mark. |
 | [`blowhorn follow`](/docs/reference/cli/follow/) | Follow accounts on X, Bluesky, or GitHub. |
 | [`blowhorn github`](/docs/reference/cli/github/) | blowhorn github: squatters. |
 | [`blowhorn invite`](/docs/reference/cli/invite/) | Send LinkedIn page-follow invitations to your connections, sourced either by scraping the page's invitation dialog or from a LinkedIn Connections.csv export in the profile's cache folder, data/acco... |
@@ -128,7 +136,7 @@ and checked against it, so a page says what `--help` says.
 | [`blowhorn profile`](/docs/reference/cli/profile/) | blowhorn profile: accounts, auth, create, current, delete, get, list, set, status, switch, update, verify. |
 | [`blowhorn report`](/docs/reference/cli/report/) | Write analytics_report.html into your account's analytics folder, data/accounts/&lt;user id&gt;/analytics/ (data/machine/analytics/ when signed out). |
 | [`blowhorn risk`](/docs/reference/cli/risk/) | blowhorn risk: grid, set, show. |
-| [`blowhorn schedule`](/docs/reference/cli/schedule/) | blowhorn schedule: bootstrap, delete, destinations, duty, fleet, get, list, pause, resume, status, tick, trigger-now, upsert, validate, why. |
+| [`blowhorn schedule`](/docs/reference/cli/schedule/) | blowhorn schedule: bootstrap, delete, destinations, duty, fleet, get, list, pause, resume, save, status, tick, trigger-now, validate, why. |
 | [`blowhorn service`](/docs/reference/cli/service/) | blowhorn service: adopt, cancel, install, restart, run, start, status, stop, test, uninstall, update. |
 | [`blowhorn setup`](/docs/reference/cli/setup/) | Set up Blowhorn on this computer, safely and repeatably. |
 | [`blowhorn slack`](/docs/reference/cli/slack/) | blowhorn slack: delete, edit, profiles, react, send, whoami. |
@@ -140,6 +148,7 @@ and checked against it, so a page says what `--help` says.
 | [`blowhorn unfollow`](/docs/reference/cli/unfollow/) | Unfollow one Bluesky account (`--platform` bluesky `--target` &lt;handle&gt;) through the Bluesky API. |
 | [`blowhorn uninstall`](/docs/reference/cli/uninstall/) | Remove Blowhorn from this machine. |
 | [`blowhorn upgrade`](/docs/reference/cli/upgrade/) | Carry this Mac's local data from an earlier home into this one. |
+| [`blowhorn watch`](/docs/reference/cli/watch/) | Search Bluesky, GitHub and Reddit for a query as one profile, and keep what each run finds on this computer, so the next run lists only what is new. |
 | [`blowhorn withdraw`](/docs/reference/cli/withdraw/) | Withdraw LinkedIn invitations that have been pending longer than `--older-than` days, freeing headroom under LinkedIn's cap on unaccepted invitations. |
 | [Shared flags and exit codes](/docs/reference/cli/shared-flags/) | The flags most blowhorn commands take, and its exit codes. |
 | [`blowhorn-axi`](/docs/reference/cli/blowhorn-axi/) | Reply in Slack as Blowhorn profiles, session only, or create a Blowhorn account. Manage the content queue, the schedule and analytics. List Slack credentials, show platform capabilities, manage Google Drive storage, pack local diagnostics, and drive Chrome on this machine. Post, comment, follow, accept invitations, and the other social actions. Slack reads stay on the Cursor Slack connection; every Slack write needs `--confirm`. Chrome reads change nothing; every Chrome write or window needs `--confirm`. Social writes need `--confirm`; withdraw and github squatters apply only with `--confirm`. Install, start, stop or update the background service and the desktop app; set up, upgrade or uninstall this computer; or stop work on this machine (or every machine sharing the store). Service and desktop reads change nothing; every service, desktop, setup, upgrade, uninstall or stop write needs `--confirm`. service run is not on this surface. |
@@ -232,7 +241,7 @@ A spool in any other log directory is left in place and reported as kept, with i
 run is a refusal too, and an unreadable `engine.json` is listed as not checked. `--dry-run` lists every item and
 removes nothing; `--json` emits one object (`ok`, `error`, `dry_run`, `purge`, `platform`, `refusals`,
 `not_checked`, `items` with a `result` each, `kept`, `unsynced_runs_given_up`, `unsynced_runs_kept`,
-`discard_unsynced_runs`, `store_touched: false`); `--bin-dir` and `--venv-dir` mirror `tools/install.sh`'s.
+`discard_unsynced_runs`, `store_touched: false`); `--bin-dir` mirrors `tools/install.sh`'s, and `--venv-dir` names the virtualenv an older installer created.
 
 `./tools/uninstall.sh` at the checkout root (and `make cli-uninstall`) runs the same
 Rust command without Python or a venv, reading
@@ -333,6 +342,17 @@ Every `slack` command takes `--json`, prints no secret, opens no browser, and ch
 `--slack-auth`. Exit codes: 0 sent, replayed or previewed; 1 refused; 2 usage or key conflict; 3 store
 unavailable or a contended key; 4 outcome unknown; 5 rate-limited (with `retry_after`).
 
+Before a confirmed `send`, `edit`, `delete` or `react` writes anything, it asks Slack who the chosen
+credential signs in as (`auth.test`) and holds that to the Slack workspace and member the profile's account
+records. A credential that signs in to another workspace is `wrong_workspace`, whatever member it names, since a
+Slack member id names someone only inside one workspace; Blowhorn writes to no workspace but the account's. Another
+member is `wrong_account`; an answer that names nobody, or that cannot be read, is `account_not_confirmed`; a
+profile with no single Slack account to hold it to is `no_recorded_account`. Each exits 1 with nothing sent and nothing
+written to the send ledger, and its `message` names the recorded member and, when Slack named one, the
+signed-in one. An account that records only its
+workspace takes the first member Slack names in that workspace and keeps it. A credential Slack refuses there is
+`auth_expired`, and a rate-limited check is `ratelimited` (exit 5). A dry run makes no such call.
+
 `slack edit` (`chat.update`) and `slack delete` (`chat.delete`) change only a message the same profile sent with
 `slack send`: your account's send ledger must hold that `ts` for that profile, or the result is
 `not_sent_by_profile` before any Slack call; `edit` takes its new text as `send` does. A successful delete
@@ -432,7 +452,7 @@ Command → supported platforms (central mapping):
 | `comment` | `reddit`, `linkedin`, `bluesky`, `all` |
 | `analytics` | `linkedin`, `x`, `bluesky`, `all` |
 | `report` | `all` |
-| `find` | `bluesky`, `all` |
+| `find` | `bluesky`, `github`, `reddit`, `all` |
 | `profile` | `linkedin`, `x`, `reddit`, `slack`, `bluesky`, `all` |
 | `config` | `all` |
 | `schedule` | every platform above (see below) |
@@ -523,7 +543,7 @@ blowhorn schedule pause --activity 7
 blowhorn schedule resume --activity 7
 blowhorn schedule why 7 --json
 blowhorn schedule get 7 --json
-blowhorn schedule upsert --payload '{"Command":"report","Profile":"all","Run At":"2026-03-12 08:00:00"}' --json
+blowhorn schedule save --payload '{"Command":"report","Profile":"all","Run At":"2026-03-12 08:00:00"}' --json
 blowhorn schedule delete 7 --json
 blowhorn desktop status --json
 blowhorn service status --json

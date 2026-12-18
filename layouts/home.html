@@ -39,6 +39,8 @@
     {{- else -}}
     {{- $signal := slice (resources.Get "js/home-signal.js") (resources.Get "js/card-deal.js") (resources.Get "js/action-filter.js") (resources.Get "js/machines.js") (resources.Get "js/hero-video.js") (resources.Get "js/platforms-clip.js") (resources.Get "js/posture.js") | resources.Concat "js/home-signal.js" | minify | fingerprint }}
     <script src="{{ $signal.RelPermalink }}" defer></script>
+    {{- $slider := resources.Get "js/posture-preview.js" | minify | fingerprint }}
+    <script src="{{ $slider.RelPermalink }}" defer></script>
     {{- $aiCards := resources.Get "js/ai-cards.js" | js.Build (dict "minify" true "target" "es2018") | fingerprint }}
     <script src="{{ $aiCards.RelPermalink }}" defer></script>
     {{- $reveal := resources.Get "js/home-reveal.js" | js.Build (dict "minify" true "target" "es2018") | fingerprint }}

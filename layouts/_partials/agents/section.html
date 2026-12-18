@@ -147,7 +147,7 @@
           {{- with $p.cta_actions }}
           {{ partial "agents/actions.html" . }}
           {{- else }}
-          {{ partial "agents/actions.html" (slice (dict "label" "Read the docs" "href" "/docs/" "kind" "secondary") (dict "label" "See every platform" "href" "/docs/reference/platforms/" "kind" "secondary")) }}
+          {{ partial "agents/actions.html" (slice (dict "label" "Read the docs" "href" "/docs/" "kind" "secondary") (dict "label" "See every platform" "href" "/docs/reference/platforms/" "kind" "ghost")) }}
           {{- end }}
         </section>
 {{- else if eq .name "others" }}

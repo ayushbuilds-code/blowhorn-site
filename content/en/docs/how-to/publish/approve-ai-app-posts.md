@@ -1,13 +1,17 @@
 ---
-title: "Approve posts an AI app wrote"
+title: "Approve held posts"
 description: "Review the posts your Blowhorn account holds for approval, and approve or deny each one, in the desktop app or with the CLI."
 weight: 25
 ---
 
-When your organization requires approval before publishing, a post an AI
-app writes through the [hosted MCP server](/docs/explanation/mcp-and-safety/)
-is held in your Blowhorn account until a person decides it. Nothing posts
-while it is held. This page shows how to find those posts and decide them.
+When your plan includes approval before publishing, a post written by
+anyone without the **Decide Content Item Approvals** permission is held in
+your Blowhorn account until someone who has it decides it. That covers
+every post an AI app writes through the
+[hosted MCP server](/docs/explanation/mcp-and-safety/), because an AI
+app's connection never carries the permission, and posts written by people
+in your organization who do not hold it. Nothing posts while it is held.
+This page shows how to find those posts and decide them.
 
 ## What approving does
 
@@ -70,8 +74,8 @@ Then mark a draft ready, if it is not:
 blowhorn content approve 21
 ```
 
-`--dry-run` shows the request as it is and decides nothing. A run that is an
-agent, or has no terminal, is refused: deciding is a person's act. See
+`--dry-run` shows the request as it is and decides nothing. An account
+without the permission is refused. See
 [`blowhorn approvals`](/docs/reference/cli/approvals/) for every option.
 
 ## See which AI apps can connect

@@ -1,8 +1,26 @@
-{{- /* The brand stylesheet, one bundle for every page: head.html and
-  docs-head.html both call this partial, so the marketing and docs heads can
-  never ship different sheets. It also publishes the unminified card
+{{- /* The shared brand stylesheet: head.html and docs-head.html both call
+  this partial. The home page omits two bundles used only outside the home
+  layout; all other pages keep the full bundle in the same cascade order.
+  This also publishes the unminified card
   variants at a stable URL, /assets/brand/cards.css, so tells.blowhorn.ai can
-  <link> the same file. */ -}}
+  <link> the same file.
+
+  Preload the two faces the first paint needs (display headings and body).
+  They live behind the fingerprinted CSS bundle, so without a preload the
+  browser only discovers @font-face after that sheet downloads — late enough
+  for font-display: swap to restyle .display headlines (notably
+  #platforms-title) and score a layout shift. Same-origin only; crossorigin
+  is required for <link rel=preload as=font>. */ -}}
+<link rel="preload" href="{{ "assets/brand/fonts/BricolageGrotesque-Variable.woff2" | relURL }}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{{ "assets/brand/fonts/InstrumentSans-Regular.woff2" | relURL }}" as="font" type="font/woff2" crossorigin>
 {{- (resources.Get "css/cards.css" | resources.Copy "assets/brand/cards.css").Publish }}
-{{- $css := slice (resources.Get "css/site.css") (resources.Get "css/themes.css") (resources.Get "css/home-signal.css") (resources.Get "css/action-matrix.css") (resources.Get "css/resources.css")  (resources.Get "css/cards.css") (resources.Get "css/calm.css") | resources.Concat "css/site.css" | minify | fingerprint }}
+{{- $sources := slice (resources.Get "css/site.css") (resources.Get "css/themes.css") (resources.Get "css/home-signal.css") -}}
+{{- $name := "css/site.css" -}}
+{{- if .IsHome -}}
+  {{- $name = "css/site-home.css" -}}
+{{- else -}}
+  {{- $sources = $sources | append (resources.Get "css/action-matrix.css") (resources.Get "css/resources.css") -}}
+{{- end -}}
+{{- $sources = $sources | append (resources.Get "css/cards.css") (resources.Get "css/calm.css") -}}
+{{- $css := $sources | resources.Concat $name | minify | fingerprint }}
 <link rel="stylesheet" href="{{ $css.RelPermalink }}">

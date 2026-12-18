@@ -217,6 +217,7 @@ function loadStepsPage({ nav = {}, windowsStep = true, respond, version = "3.0.4
   const slots = {
     "mac-size": element({ "data-release": "mac-size", hidden: "" }),
     "mac-date": element({ "data-release": "mac-date", hidden: "" }),
+    "windows-date": element({ "data-release": "windows-date", hidden: "" }),
     "axi-version": element({ "data-release": "axi-version" }),
     "axi-notes": element({ "data-release": "axi-notes", hidden: "" }, { tagName: "SPAN", querySelector: () => anchor }),
   };
@@ -319,6 +320,8 @@ test("the pinned desktop release fills the size and date, and the newest axi rel
   assert.equal(slots["mac-size"].hidden, false);
   assert.match(slots["mac-date"].textContent, /^Published [^ ]+$/, "no plain space inside the date, so it never breaks");
   assert.equal(slots["mac-date"].hidden, false);
+  assert.equal(slots["windows-date"].textContent, slots["mac-date"].textContent);
+  assert.equal(slots["windows-date"].hidden, false);
   assert.equal(slots["axi-version"].textContent, "Version 1.31.8");
   assert.equal(slots["axi-notes"].hidden, false);
   assert.equal(anchor.getAttribute("href"), "https://github.com/blowhorn-ai/blowhorn-site/releases/tag/axi-v1.31.8");
@@ -329,6 +332,7 @@ test("a newer desktop release that is not pinned yet is never described", async 
   await settle();
   assert.equal(slots["mac-size"].hidden, true);
   assert.equal(slots["mac-date"].hidden, true);
+  assert.equal(slots["windows-date"].hidden, true);
 });
 
 test("the pinned release without the disk image alias is not described", async () => {
@@ -355,6 +359,7 @@ test("a failed lookup leaves the page as built", async () => {
     await settle();
     assert.equal(slots["mac-size"].hidden, true);
     assert.equal(slots["mac-date"].hidden, true);
+    assert.equal(slots["windows-date"].hidden, true);
     assert.equal(slots["axi-version"].textContent, "On npm");
     assert.equal(slots["axi-notes"].hidden, true);
   }

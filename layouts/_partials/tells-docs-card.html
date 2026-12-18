@@ -5,7 +5,7 @@
   so a reader and a screen reader meet it once; the support card
   (docs-support-card.html) follows it in both places. Context: dict "page" and "where" (toc or end). */ -}}
 {{- if partial "tells-show.html" .page }}
-{{- with site.Data.tells.docs }}
+{{- with hugo.Data.tells.docs }}
 <div class="tells-docs-card docs-rail-card docs-rail-card-{{ $.where }}">
   <p class="label">{{ .eyebrow }}</p>
   <p class="tells-docs-card-title">{{ .title }}</p>

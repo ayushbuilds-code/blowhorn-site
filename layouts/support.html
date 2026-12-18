@@ -4,7 +4,7 @@
   data/support.json so the page and the docs card never disagree. The cards
   list is front matter; the deal follows DESIGN.md, "Cards". */ -}}
 {{ define "main" }}
-    {{- $support := site.Data.support -}}
+    {{- $support := hugo.Data.support -}}
     {{- if not $support }}{{ errorf "support.html: data/support.json is missing" }}{{ end -}}
     <main id="main" class="page support-page">
       <div class="wrap">
@@ -35,7 +35,7 @@
             <h2 id="diagnostics-title" class="h2">Let your AI help with the details</h2>
             <p class="muted">For a problem report, copy this prompt into the AI you use with Blowhorn. Review the summary before adding it to your message above.</p>
           </div>
-          <div class="support-prompt">{{ partial "code-card.html" (dict "code" site.Data.support_diagnostics.prompt "title" "Support prompt" "lang" "markdown") }}</div>
+          <div class="support-prompt">{{ partial "code-card.html" (dict "code" hugo.Data.support_diagnostics.prompt "title" "Support prompt" "lang" "markdown") }}</div>
           <p class="caption muted">Blowhorn can preview small, redacted failure reports. This form does not yet accept diagnostic archives or upload files. A local report ID is not proof that a report reached the team.</p>
         </section>
 

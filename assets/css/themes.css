@@ -125,15 +125,6 @@ html[data-theme="signal"] .stage .stage-ground { stroke: var(--line); stroke-wid
     border-color: rgba(255, 255, 255, 0.08);
   }
 
-  html[data-theme="signal"] .army-src,
-  html[data-theme="signal"] .army-mac,
-  html[data-theme="signal"] .army-plinth { border-color: var(--cream); }
-  html[data-theme="signal"] .army-packet { stroke: var(--cream); }
-
-  html[data-theme="signal"] .army-cic,
-  html[data-theme="signal"] .army-cic-star,
-  html[data-theme="signal"] .army-halt { border-color: var(--cream); }
-
   html[data-theme="signal"] .ai-status { color: #00D3A9; }
   html[data-theme="signal"] .ai-soon { color: #FF8A73; }
 

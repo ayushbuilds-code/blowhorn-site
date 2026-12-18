@@ -1,6 +1,6 @@
 """Stamp Casks/blowhorn.rb in blowhorn-ai/homebrew-tap after a public release publishes.
 
-Uses the product checkout's seed cask and bump-formula.py. Never archives
+Uses the product checkout's seed cask and its `tools/bin/xtask.sh bump-formula`. Never archives
 product source and never uploads anything to blowhorn-ai/blowhorn. The
 tap token is used only to push the stamped cask to the public tap.
 """
@@ -67,17 +67,19 @@ def stamp(
 ) -> Path:
     version = version.lstrip("v")
     seed = product_dir / "release/homebrew/Casks/blowhorn.rb"
-    bumper = product_dir / "release/homebrew/bump-formula.py"
+    xtask = product_dir / "tools/bin/xtask.sh"
     if not seed.is_file():
         raise StampError(f"seed cask is missing from the product checkout: {seed}")
-    if not bumper.is_file():
-        raise StampError(f"bump-formula.py is missing from the product checkout: {bumper}")
+    if not xtask.is_file():
+        raise StampError(f"tools/bin/xtask.sh is missing from the product checkout: {xtask}")
     cask_dir = tap_dir / "Casks"
     cask_dir.mkdir(parents=True, exist_ok=True)
     dest = cask_dir / "blowhorn.rb"
     dest.write_text(seed.read_text(encoding="utf-8"), encoding="utf-8")
-    run([sys.executable, str(bumper), "--formula", str(dest), "--version", version, "--sha256", sha256])
-    run([sys.executable, str(bumper), "--formula", str(dest), "--check"])
+    # bump-formula moved into the product's xtask (blowhorn 892b69890); run it from the product checkout.
+    formula = str(dest.resolve())
+    run([str(xtask), "bump-formula", "--formula", formula, "--version", version, "--sha256", sha256], cwd=product_dir)
+    run([str(xtask), "bump-formula", "--formula", formula, "--check"], cwd=product_dir)
     dest.write_text(with_generated_header(dest.read_text(encoding="utf-8")), encoding="utf-8")
     if not push:
         return dest

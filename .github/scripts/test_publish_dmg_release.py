@@ -281,6 +281,46 @@ class ReleaseShTest(unittest.TestCase):
         self.assertIn(f"missing {CER}", result.stdout + result.stderr)
         self.assertNotIn("release create", self.gh_log())
 
+    def stage_cli(self, skip=None):
+        cli = self.root / "dist" / "cli"
+        cli.mkdir()
+        for name in (TARBALL, SHAFILE):
+            if name != skip:
+                (cli / name).write_text(f"signed build {name}")
+
+    def test_a_tarball_from_the_signed_build_is_attached_and_published_without_waiting(self):
+        self.stage_cli()
+        # GH_STUB_TARBALL_AFTER_VIEWS stays at 9999: an upload never arrives, so any wait would fail.
+        result = self.run_script(CLI_TARBALL_WAIT="0")
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        created = [a["name"] for a in __import__("json").loads((self.state / "assets").read_text())]
+        self.assertEqual(created, [DMG, "SHA256SUMS.txt", TARBALL, SHAFILE])
+        for name in (TARBALL, SHAFILE):
+            self.assertIn(f"cli: {name} on the draft matches", result.stdout)
+        self.assertNotIn("waiting for", result.stdout)
+        log = self.gh_log()
+        self.assertGreater(log.find("--draft=false"), log.find("release view v1.2.3 --json assets\n"))
+        self.assertTrue((self.state / "published").exists())
+
+    def test_a_bad_tarball_digest_on_the_draft_leaves_it_a_draft(self):
+        self.stage_cli()
+        result = self.run_script(GH_STUB_BAD_DIGEST=TARBALL)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(f"holds {TARBALL}", result.stdout + result.stderr)
+        self.assertFalse((self.state / "published").exists())
+
+    def test_a_partial_cli_tarball_is_refused_before_anything_is_created(self):
+        self.stage_cli(skip=SHAFILE)
+        result = self.run_script()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(f"missing {SHAFILE}", result.stdout + result.stderr)
+        self.assertNotIn("release create", self.gh_log())
+
+    def test_the_wait_timeout_names_the_remedy(self):
+        result = self.run_script(CLI_TARBALL_WAIT="1", CLI_TARBALL_POLL="1")
+        self.assertIn("dmg_run_id", result.stdout + result.stderr)
+        self.assertIn("re-run build-dmg.yml", result.stdout + result.stderr)
+
     def test_a_requested_draft_still_checks_the_windows_digests(self):
         self.stage_windows()
         result = self.run_script(DRAFT="true")

@@ -27,10 +27,11 @@ $body-tertiary-color: #3C494F;
 
 // Dark-ground equivalents: teal-bright is the link and focus colour.
 $body-bg-dark: #1E2117;
-$body-color-dark: #FFFFFF;
+// Text follows the dark --ink token, never pure white (DESIGN.md "Docs reading").
+$body-color-dark: #EDEDED;
 $link-color-dark: #00D3A9;
 $link-hover-color-dark: #00D3A9;
-$code-color-dark: #FFFFFF;
+$code-color-dark: #EDEDED;
 
 // Type: Bricolage Grotesque for headings, Instrument Sans for body,
 // JetBrains Mono for code. The files are declared in site.css.

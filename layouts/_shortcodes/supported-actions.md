@@ -2,7 +2,7 @@
 {{- $key := .Get 0 -}}
 {{- $d := index hugo.Data.platforms $key -}}
 {{- $row := false -}}
-{{- range site.Data.integrations.platforms -}}
+{{- range hugo.Data.integrations.platforms -}}
   {{- if eq .id $key }}{{ $row = . }}{{ end -}}
 {{- end -}}
 {{- if not $row }}{{ errorf "supported-actions: %q is not in data/integrations.json platforms" $key }}{{ end -}}

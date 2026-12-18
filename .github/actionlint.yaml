@@ -1,0 +1,7 @@
+paths:
+  # build-windows.yml declares DMG_SOURCE_TOKEN for workflow_call, so actionlint
+  # checks secrets strictly there. These two are secrets of the
+  # windows-preview-signing environment, which actionlint cannot see.
+  .github/workflows/build-windows.yml:
+    ignore:
+      - 'property "windows_preview_cert_(pfx_base64|password)" is not defined in object type'

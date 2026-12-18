@@ -12,6 +12,7 @@ This file is the project's committed home for project-intrinsic agent knowledge:
 - Brand review: load the `brand-identity-review` skill (`.agents/skills/brand-identity-review/`) once at final review for changes to brand pages, marketing copy, logos, mascots or visual tokens; skip unrelated changes.
 - Writing: use American English spelling everywhere, including site copy, documentation, code comments, commits, pull requests, and review notes. Do not use British English spelling.
 - Writing: never use an em dash. Use a hyphen instead, and replace any em dash found in this repo with a hyphen.
+- No AI attribution: commits, pull requests, issues and comments never credit an AI tool or vendor - no co-author or sign-off trailers naming one, no "generated with" footers, no robot-emoji lines, no session links, and no AI identity as commit author or committer. Commit as yourself with `git commit -s`. This is enforced for Claude Code sessions, local and cloud, by `.claude/hooks/no-ai-attribution.sh` and the `attribution` keys in `.claude/settings.json`. The hook checks only that text, never file contents: pages such as `content/en/compare/claude-in-chrome.md` may mention and link to any vendor.
 
 ## Website, documentation, and feature updates
 
@@ -22,7 +23,7 @@ This file is the project's committed home for project-intrinsic agent knowledge:
 
 blowhorn.ai is Hugo with Docsy as a Hugo module, built like layer5io/docs. Run
 `make setup` once (npm install) for the pinned toolchain (the dependency check
-also accepts system `hugo` and `postcss`), install PyYAML for the script tests (README),
+also accepts system `hugo` and `postcss`; Dart Sass always comes from the pinned `sass-embedded` through `tools/sass/sass`, which `npm run _hugo` puts first on PATH), install PyYAML for the script tests (README),
 then `make site`
 (live reload, http://localhost:1313) or `make site-build` (writes `public/`).
 `make check` is exactly what CI runs. Go must be on PATH: Hugo fetches Docsy through it.

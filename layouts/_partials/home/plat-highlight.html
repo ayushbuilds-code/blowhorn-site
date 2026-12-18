@@ -13,10 +13,10 @@
   platforms no card, and this strip follows the film. */ -}}
 {{- $platforms := .platforms -}}
 {{- $vocab := dict -}}
-{{- range site.Data.actions.actions }}{{ $vocab = merge $vocab (dict .id .) }}{{ end -}}
+{{- range hugo.Data.actions.actions }}{{ $vocab = merge $vocab (dict .id .) }}{{ end -}}
 <div class="plat-highlight">
   <p class="plat-highlight-legend"><span class="plat-highlight-legend-label">Colour by action type:</span>
-    {{- range site.Data.actions.groups }}
+    {{- range hugo.Data.actions.groups }}
     <span class="plat-chip plat-chip-{{ .id }}">{{ .name }}</span>
     {{- end }}
   </p>

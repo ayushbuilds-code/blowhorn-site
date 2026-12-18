@@ -10,7 +10,7 @@ What it proves: the installer installs with no prompt, the engine answers `--ver
 `config show` and `platforms capabilities --json` (parsable JSON), and the uninstaller runs.
 It also registers the native host as the app does and reads the HKCU value back, and runs the
 commands a tester meets first, blowhorn-axi.exe and blowhorn-mcp.exe beside the engine, blowhorn-axi's
-answer to a command the Windows engine does not run (the registered code, read as one fixed token), and the
+answer to a command the installed engine itself refuses (the registered code, read as one fixed token), and the
 uninstaller taking the engine's folder off the user PATH while leaving every other entry. Chrome loading the extension, the app's own registrations, its
 window and the uninstall cleanup are `chrome_lab.py`, which the workflow runs after this.
 
@@ -289,24 +289,53 @@ def service_stop_cycle(engine, env, root):
 
 
 # The registered code the engine answers for a command this Windows build does not run yet (blowhorn-engine-1028,
-# ErrCommandNotAvailableHere in the product's error registry): a fixed token, the one thing read off blowhorn-axi's answer.
+# ErrCommandNotAvailableHere in the product's error registry): a fixed token, the one thing read off either answer.
 NOT_AVAILABLE_CODE = "blowhorn-engine-1028"
 
+# blowhorn-axi commands that hand the engine their own words plus --json and need no flag: each a read, or a dry run
+# that opens and changes nothing. macOS-only ones (Spaces, the attach tree) come first, then ones the preview has not
+# ported. The installed engine itself says which of them this build still refuses, so a candidate that becomes answered
+# on Windows moves the check to the next one rather than failing it, and the check fails by name only when none is
+# refused any more. A text command (star, follow, ...) cannot be one: blowhorn-axi runs it without --json, and the
+# engine writes its code only into a --json answer, so its refusal reaches blowhorn-axi without the code.
+REFUSAL_CANDIDATES = (
+    ("chrome", "spaces-setup", "--dry-run"),
+    ("chrome", "attach-chrome"),
+    ("chrome", "active-tab"),
+    ("desktop", "status"),
+)
 
-def axi_refuses_with_code(engine_bin, env, cwd):
-    """`blowhorn-axi star` (a command the Windows engine does not answer) fails with the registered code, never a crash."""
+
+def refused_with_code(argv, env, cwd):
+    """Whether `argv` failed, without crashing, with the not-available code in its answer; a crash or no answer is None."""
+    done = subprocess.run(argv, env=env, cwd=cwd, capture_output=True, text=True, timeout=TIMEOUT, check=False, stdin=subprocess.DEVNULL)
+    if done.returncode == 101:
+        return None, done.returncode
+    return done.returncode != 0 and NOT_AVAILABLE_CODE in done.stdout, done.returncode
+
+
+def axi_refuses_with_code(engine, env, cwd, candidates=REFUSAL_CANDIDATES):
+    """blowhorn-axi relays a refusal the engine itself makes: for the first candidate this build's engine refuses with the
+    registered code, blowhorn-axi must fail with that same code, never a crash."""
     label = "blowhorn-axi refuses an unanswered command with its code"
+    axi = engine.parent / "blowhorn-axi.exe"
+    why = "no candidate command is refused by this build; name one in REFUSAL_CANDIDATES"
+    ok = False
     try:
-        done = subprocess.run(
-            [str(engine_bin / "blowhorn-axi.exe"), "star", "--platform", "github", "--repo", "owner/name"],
-            env=env, cwd=cwd, capture_output=True, text=True, timeout=TIMEOUT, check=False, stdin=subprocess.DEVNULL,
-        )
-        ok = done.returncode not in (0, 101) and NOT_AVAILABLE_CODE in done.stdout
-        why = f"exit {done.returncode & 0xFFFFFFFF:#x}"
+        for words in candidates:
+            refused, code = refused_with_code([str(engine), *words, "--json"], env, cwd)
+            if refused is None:
+                why = f"the engine crashed, exit {code & 0xFFFFFFFF:#x}"
+                break
+            if not refused:
+                continue
+            ok, code = refused_with_code([str(axi), *words], env, cwd)
+            why = f"exit {code & 0xFFFFFFFF:#x}"
+            break
     except (OSError, subprocess.TimeoutExpired) as error:
         ok, why = False, type(error).__name__
     print(f"smoke: {label}: {'ok' if ok else f'failed ({why})'}")
-    return ok
+    return bool(ok)
 
 
 # The user PATH as the app and the uninstaller read it (HKCU\Environment\Path, unexpanded). The folder reaches
@@ -350,10 +379,20 @@ def running_from(folder):
     """The names (letters, digits, dots and dashes only) of the processes whose program sits under `folder`, with how
     many of each; what keeps an uninstaller from deleting its files. Nothing else about a process leaves here."""
     quoted = str(folder).replace("'", "''")
+    return running_where(f"$_.Path -and $_.Path.StartsWith('{quoted}', 'OrdinalIgnoreCase')")
+
+
+def running_named_like_the_app():
+    """The same names and counts for every process named blowhorn*, wherever it runs from: the uninstaller's running
+    check goes by name."""
+    return running_where("$_.ProcessName -like 'blowhorn*'")
+
+
+def running_where(condition):
+    """`name x count` of the processes `condition` keeps, or `none`, or why the query failed."""
     script = (
         "$ErrorActionPreference = 'SilentlyContinue'; "
-        f"$root = '{quoted}'; "
-        "Get-Process | Where-Object { $_.Path -and $_.Path.StartsWith($root, 'OrdinalIgnoreCase') } "
+        f"Get-Process | Where-Object {{ {condition} }} "
         "| ForEach-Object { $_.ProcessName } | Sort-Object | Group-Object | ForEach-Object { '{0}x{1}' -f $_.Name, $_.Count }; "
         "exit 0"
     )
@@ -466,7 +505,7 @@ def main(installer):
         results.append(copies)
         if copies:
             results.append(run("blowhorn-axi --version", [str(bin_dir / "blowhorn-axi.exe"), "--version"], env))
-            results.append(axi_refuses_with_code(bin_dir, env, work))
+            results.append(axi_refuses_with_code(engine, env, work))
     # What the app adds to the user PATH on setup's Continue, put there by hand (the smoke presses no button), beside a
     # sentinel entry: the uninstaller must take the engine's folder off and leave the sentinel.
     path_entry = app / "resources" / "engine" / "bin"

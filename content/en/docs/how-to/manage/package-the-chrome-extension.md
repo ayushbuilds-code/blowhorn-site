@@ -61,8 +61,8 @@ is removed.
 
 Open each image at full size before you upload it, then upload them on the
 dashboard's **Store listing** tab and use **Save draft**; the listing goes to
-Google only when someone submits it for review. `tests/test_store_assets.py`
-checks that every file the table names exists at its exact size.
+Google only when someone submits it for review. Nothing checks that every file
+the table names exists at its exact size now, so check each one yourself.
 
 ## Update an installed Chrome extension
 

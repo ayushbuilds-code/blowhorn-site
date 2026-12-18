@@ -10,7 +10,7 @@
   "wire_body": "No plugin needed. Pi reads AGENTS.md and runs commands through bash, so the integration is a short instructions block and a CLI that answers in JSON.",
   "wire_file": "AGENTS.md",
   "wire_lang": "markdown",
-  "wire_code": "## Blowhorn\n\nUse the blowhorn CLI for social posting. Always read before writing:\n  blowhorn content list --pending --json\nWrites carry the fingerprint you read:\n  blowhorn content upsert --row N --expected-fingerprint <fp> --payload '<json>' --json\nNever publish without a --dry-run first and my go-ahead.",
+  "wire_code": "## Blowhorn\n\nUse the blowhorn CLI for social posting. Always read before writing:\n  blowhorn content list --pending --json\nWrites carry the fingerprint you read:\n  blowhorn content save --activity N --expected-fingerprint <fp> --payload '<json>' --json\nNever publish without a --dry-run first and my go-ahead.",
   "extra_file": "",
   "extra_lang": "",
   "extra_code": "",

@@ -14,7 +14,7 @@ Set `Title`, put the text in `Message Text`, and put the subreddit in
 `Destination` as `r/<sub>`:
 
 ```bash
-blowhorn content upsert --payload '{"Platform":"reddit","Profile":"company","Title":"Our v2.0 release is out","Message Text":"What is new in this release...","Destination":"r/devops","Approved?":"yes"}'
+blowhorn content save --payload '{"Platform":"reddit","Profile":"company","Title":"Our v2.0 release is out","Message Text":"What is new in this release...","Destination":"r/devops","Approved?":"yes"}'
 blowhorn post --platform reddit --profile company --dry-run
 blowhorn post --platform reddit --profile company
 ```
@@ -32,7 +32,7 @@ Put the text in `Message Text`. Past 300 characters the post splits into a
 thread at word boundaries:
 
 ```bash
-blowhorn content upsert --payload '{"Platform":"bluesky","Profile":"company","Message Text":"Our v2.0 release is out...","Approved?":"yes"}'
+blowhorn content save --payload '{"Platform":"bluesky","Profile":"company","Message Text":"Our v2.0 release is out...","Approved?":"yes"}'
 blowhorn post --platform bluesky --profile company --dry-run
 blowhorn post --platform bluesky --profile company
 ```
@@ -49,7 +49,7 @@ An activity with `Image URL` attaches that file. A comment on a post is a
 Put the post's Bluesky URL in `Amplify` and leave `Message Text` empty:
 
 ```bash
-blowhorn content upsert --payload '{"Platform":"bluesky","Profile":"company","Amplify":"https://bsky.app/profile/yourproject.bsky.social/post/abc","Approved?":"yes"}'
+blowhorn content save --payload '{"Platform":"bluesky","Profile":"company","Amplify":"https://bsky.app/profile/yourproject.bsky.social/post/abc","Approved?":"yes"}'
 ```
 
 Paste the link exactly as Bluesky's **Copy link to post** gives it. A link

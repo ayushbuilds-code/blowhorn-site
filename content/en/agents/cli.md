@@ -14,7 +14,7 @@
   "extra_lang": "",
   "extra_code": "",
   "prompts": [],
-  "commands": "blowhorn post --check-queue\nblowhorn post --profile all --dry-run\nblowhorn schedule list --due-only --profile all\nblowhorn schedule trigger-now 7\nblowhorn schedule pause --row 7\nblowhorn analytics --platform x --profile all\nblowhorn report --dry-run",
+  "commands": "blowhorn post --check-queue\nblowhorn post --profile all --dry-run\nblowhorn schedule list --due-only --profile all\nblowhorn schedule trigger-now 7\nblowhorn schedule pause --activity 7\nblowhorn analytics --platform x --profile all\nblowhorn report --dry-run",
   "commands_lang": "bash",
   "uses": [
     {
@@ -27,7 +27,7 @@
     },
     {
       "t": "Pause control",
-      "b": "schedule pause --all stops every computer; --row N parks one job everywhere; resume picks up where you left off."
+      "b": "schedule pause --all stops every computer; --activity N parks one job everywhere; resume picks up where you left off."
     }
   ],
   "faq": [

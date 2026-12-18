@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Fail if any page or stylesheet in the built site references a local file that does not exist.
 
-Checks href, src and srcset on every element of every HTML page, and every
-url(...) in every stylesheet. A root-relative reference ("/css/site.css")
-resolves against the site root, which is how GitHub Pages serves blowhorn.ai;
-a relative one resolves against the directory of the page or stylesheet.
+Checks href, src, poster, srcset and imagesrcset on every element of every
+HTML page (and data on <object>), and every url(...) in every stylesheet. A
+root-relative reference ("/css/site.css") resolves against the site root,
+which is how GitHub Pages serves blowhorn.ai; a relative one resolves against
+the directory of the page or stylesheet. Percent-encoding is decoded first,
+as a browser does, so "/my%20file.pdf" finds the file "my file.pdf".
 Run it on the Hugo build output (`make check-links` builds and runs it).
 """
 
@@ -12,10 +14,38 @@ import re
 import sys
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 
 CSS_COMMENT = re.compile(r"/\*.*?\*/", re.DOTALL)
 CSS_URL = re.compile(r"""url\(\s*(?:"([^"]*)"|'([^']*)'|([^"')\s]*))\s*\)""")
+
+
+def srcset_urls(value: str) -> list:
+    """The image URLs in a srcset value, read the way the HTML spec does.
+
+    A comma ends a candidate only after its URL and descriptor, so a URL may
+    contain commas ("/img/a,b.png 1x, /c.png 2x" has two URLs). A URL that
+    ends in a comma has no descriptor and the commas are not part of it.
+    """
+    urls = []
+    i, n = 0, len(value)
+    while i < n:
+        while i < n and (value[i].isspace() or value[i] == ","):
+            i += 1
+        start = i
+        while i < n and not value[i].isspace():
+            i += 1
+        url = value[start:i]
+        if not url:
+            break
+        if url.endswith(","):
+            url = url.rstrip(",")
+        else:
+            while i < n and value[i] != ",":
+                i += 1
+        if url:
+            urls.append(url)
+    return urls
 
 
 class RefCollector(HTMLParser):
@@ -27,13 +57,10 @@ class RefCollector(HTMLParser):
         for name, value in attrs:
             if not value:
                 continue
-            if name in ("href", "src"):
+            if name in ("href", "src", "poster") or (name == "data" and tag == "object"):
                 self.refs.append(value)
-            elif name == "srcset":
-                for candidate in value.split(","):
-                    url = candidate.strip().split()[0] if candidate.strip() else ""
-                    if url:
-                        self.refs.append(url)
+            elif name in ("srcset", "imagesrcset"):
+                self.refs.extend(srcset_urls(value))
 
 
 def html_refs(page: Path) -> list:
@@ -58,7 +85,7 @@ def is_external(ref: str) -> bool:
 
 
 def resolve(root: Path, source: Path, ref: str) -> Path:
-    path = urlparse(ref).path
+    path = unquote(urlparse(ref).path)
     base = root if path.startswith("/") else source.parent
     target = (base / path.lstrip("/")).resolve() if path else source.resolve()
     if target.is_dir():
@@ -91,7 +118,12 @@ def main(root: Path) -> int:
         for ref in refs:
             if is_external(ref):
                 continue
-            target = resolve(root, source, ref)
+            try:
+                target = resolve(root, source, ref)
+            except ValueError:
+                # A decoded %00 is a null byte, which no file path can hold.
+                missing.append(f"{source.relative_to(root)}: {ref} (not a valid path)")
+                continue
             if not target.exists():
                 missing.append(f"{source.relative_to(root)}: {ref}")
             elif root not in target.parents and target != root:

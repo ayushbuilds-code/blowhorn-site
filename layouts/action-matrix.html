@@ -76,7 +76,7 @@
 
         <p class="matrix-more">
           <a class="button button-secondary" href="{{ (strings.TrimPrefix "/" $copy.docsPath) | relURL }}">{{ $copy.docsCta }}</a>
-          <a class="button button-secondary" href="{{ (strings.TrimPrefix "/" site.Data.integrations.catalogPath) | relURL }}">{{ $copy.catalogCta }}</a>
+          <a class="button button-ghost" href="{{ (strings.TrimPrefix "/" hugo.Data.integrations.catalogPath) | relURL }}">{{ $copy.catalogCta }}</a>
         </p>
       </div>
     </main>

@@ -229,10 +229,13 @@ jobs:
     secrets:
       DMG_SOURCE_TOKEN: ${{ secrets.DMG_SOURCE_TOKEN }}
 
+  # Like the signed job, the status functions let this job run when the
+  # Linux gates were skipped (effort below 2), and still skip it when they
+  # failed. Without them a skipped gate job skipped the build too.
   build-mac-adhoc:
     name: Mac adhoc build
     needs: [validate, linux-green]
-    if: needs.validate.outputs.mode == 'adhoc'
+    if: ${{ !cancelled() && !failure() && needs.validate.outputs.mode == 'adhoc' }}
     runs-on: macos-26
     timeout-minutes: 120
     steps:
@@ -262,6 +265,7 @@ jobs:
           ref: ${{ needs.validate.outputs.ref }}
           version: ${{ needs.validate.outputs.version }}
           mode: adhoc
+          effort: ${{ needs.validate.outputs.effort }}
 
   build-mac-signed:
     name: Mac signed build

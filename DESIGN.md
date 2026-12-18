@@ -19,18 +19,35 @@ Whitespace separates ideas. A title never touches its content, and sections neve
 | `--grid-gap` | 24px | 32px | Card grid gutters |
 | `--stack-gap` | 16px | 16px | Stacked items (FAQ, lists) |
 | `--card-pad` | 28px | 36px | Card padding |
-| `--text-measure` | 64ch | 64ch | Paragraph line length (running text only; see Tables and wide content) |
+| `--text-measure` | 64ch | 64ch | Paragraph line length (running text only; see Tables and wide content; 48ch in a docs column, see Docs reading) |
 
 Rules:
 
 - Never let a title touch its content: heading-to-content is at least `--head-gap` (40px mobile, 56px desktop). Wrap the title and intro in `.section-head`; whatever follows gets the gap automatically.
 - Sections have no block padding (`.section`, `.agent-section`, `.compare-section`, `.brand-section`, `.pricing-section`, `.pp-section`). A section that follows other content gets one `--head-gap` of top margin instead, so stacked sections sit one head gap apart on every page and never touch (20 Nov 2026, section padding left too much whitespace). Hero blocks carry no bottom margin; the section after them supplies the gap. There is no `--section-y` token.
 - Separate sections with whitespace only; no hairline divider between neighboring sections (calm refresh, 19 Nov 2026). Glass panels that are their own section keep their inner padding and take the same one head gap of air. Use background shifts only where a section is a distinct moment (CTA, the Major); a tinted band pads its own content by `--head-gap`.
-- In-page anchors land at the section top: html `scroll-padding-top` clears the sticky header, so sections need no `scroll-margin-top`.
+- In-page anchors land at the section top: html `scroll-padding-top` clears the sticky header, so sections need no `scroll-margin-top`. The internal header wraps to several rows on narrow screens, so `header-internal.html` sets `scroll-padding-top` from its measured height.
 - Keep paragraphs at or under `--text-measure` (about 60-68 characters). Section heads max out at 44rem.
 - Cards get `--card-pad` on every side and `--grid-gap` between them. Don't shrink either to fit more in; cut copy instead.
 - Never hard-code a margin or padding in px on a page template. Add or reuse a token.
 - Check 1280, 390 and 320 widths, light and dark, before merging.
+
+## Docs reading
+
+Docs pages are read for minutes at a time, so they are calmer than the marketing pages. Source: "Docs reading" in `assets/css/site.css`, the docs background in `assets/css/calm.css`, the sidebar link color in `assets/scss/_styles_project.scss`.
+
+| Piece | Light | Dark (contrast on `--surface`) |
+|---|---|---|
+| Prose ink, `--ink-prose` | `#1E2117` | `#D8DCD4` (11.8:1) |
+| Headings, `--ink-wordmark` | unchanged | `#EDEDED` (14.0:1) |
+| Sidebar tree links, `--ink-nav` | `#3C494F` | `#B8C0BE` (8.8:1); the current page stays teal |
+| Inline code | text color | text color on `--glass-fill-solid` (10.5:1) |
+
+- **Type.** Paragraphs, list items, definitions and quotes are 17/28. Paragraphs sit 20px apart and list items 12px apart. The page lead, tables, cards, the inline contents and the page footer keep their own type. The body face stays Instrument Sans.
+- **Measure.** `--text-measure` is 48ch in a docs column, about 65 characters a line in Instrument Sans (`ch` is the width of "0", wider than the average letter).
+- **Inline code.** 0.875em in running text. A token of 24 characters or fewer never splits (`layouts/_partials/docs-content.html` marks it `code-short`); a longer one wraps.
+- **Ground.** No drifting glow behind docs in dark: a plain, still `--surface`.
+- **No pure white.** Docsy's dark text and code colors follow `--ink`.
 
 ## Tables and wide content
 
@@ -56,7 +73,7 @@ A reader who lands on a docs page sees the page first. Source: "Docs menu" and "
 
 ## Cards
 
-**Calm look (Lee, 19 Nov 2026).** `assets/css/calm.css` renders every dealt card (`.card`, `.proof-card`, `.machines-card` with a variant class) in one quiet look: the raised surface, a hairline edge, a 24px radius, more padding, and on hover a stronger edge and the soft glass shadow. The variant classes are still dealt by the rules below, so the deal and its checks keep working, but the art, icon and headline carry the emphasis, not the fill. The light page has no ambient gradient field; dark mode keeps one slow teal glow. The rules below describe the variant system calm.css sits on.
+**Calm look (Lee, 19 Nov 2026).** `assets/css/calm.css` renders every dealt card (`.card`, `.proof-card`, `.machines-card` with a variant class) in one quiet look: the raised surface, a hairline edge, a 24px radius, more padding, and on hover a stronger edge and the soft glass shadow. The variant classes are still dealt by the rules below, so the deal and its checks keep working, but the art, icon and headline carry the emphasis, not the fill. The light page has no ambient gradient field; dark mode keeps one slow teal glow, except behind docs (see Docs reading). The rules below describe the variant system calm.css sits on.
 
 Two rules, from the owner's order of 2 Nov 2026:
 
@@ -111,9 +128,9 @@ Live specimen: /brand/#cards.
 ## Install call to action
 
 - Every install link says "Download" and comes from `layouts/_partials/download-button.html` (kind primary, secondary or text). The header's is always secondary.
-- A view has one teal primary (`.button-primary`) in its main content. A free check is a text link; a second action is an outline button.
+- A view has one teal primary (`.button-primary`) in its main content. Use the muted green secondary (`.button-secondary`) with a white border for the next action. The primary is a full Keppel fill with dark lettering; Caribbean is a highlight, not the default primary fill. Use the tertiary Ghost button (`.button-ghost`) for a lower-priority action beside an outline or primary button. Ghost uses link-colored text without a resting fill or border, but keeps the button's target size and focus ring. Inline links and free checks stay text links. Compare the site's primary, muted-green secondary, and current Ghost with the Primary, Secondary and Ghost variants in the [Figma Button component](https://www.figma.com/design/mM9B4Zv9ON3pIyh3IvB4Il/Blowhorn?node-id=37-77).
 - `make check-install-cta` (in `make check`) fails a second primary or an old label. Docs are skipped; the home page is pending its rebuild (#418).
-- `/download/`: the extension's "Add to browser" (setup step 2) is the only primary. Every Download (step 1, the Mac and Windows cards, the Windows pointers ZIP in `static/downloads/`), the CLI and blowhorn-axi links and the bookmarklet are outline buttons. The Windows app card follows `data/download.json`: with its `windows` field it lists the preview (a boxed "Preview" badge, an outline Download straight to the installer with its name and size, links to the install guide and the `.sha256`, then the outline "Notify me of the full release"); without it, it is the muted coming-soon card with only the notify button. Either way the waitlist form's submit is a form button, not a page call to action. See "Download page" below.
+- `/download/`: the extension's "Add to browser" (setup step 2) is the only primary. Every Download (step 1, the Mac and Windows cards, the Windows pointers ZIP in `static/downloads/`), the CLI and blowhorn-axi links and the bookmarklet are secondary buttons. The Windows app card follows `data/download.json`: with its `windows` field it lists the preview (a boxed "Preview" badge, a muted-green secondary Download straight to the installer with its name and size, links to the install guide and the `.sha256`, then the tertiary Ghost "Notify me of the full release"); without it, it is the muted coming-soon card with only the notify button. Either way the waitlist form's submit is a form button, not a page call to action. See "Download page" below.
 
 ## Download page
 
@@ -204,3 +221,5 @@ Paper, mint and command keep their colors in dark mode so a voice looks the same
 - Current assignments: Major's intros and asides (/major/ hero, the home Major card, /brand/, the 404) are `paper`; the home "Fall in, profiles" rally and the army demo's yells are `command`; the agent pages' Try saying prompts are `mint`; the /major/ Greatest hits list is neutral.
 - The storybook variant is retired: its only page, the /home-alt/ preview, was deleted with the flat storybook art.
 
+
+The shared site header binds its menu immediately after the header markup and before the page body, so the narrow-screen menu does not move the content on first paint. With scripts disabled, the full navigation remains available.

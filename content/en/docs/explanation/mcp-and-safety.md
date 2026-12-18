@@ -90,31 +90,29 @@ opening one never opens the rest, and a name that is not a hidden
 tool stops the server at startup instead of being quietly ignored. An
 opted-in tool is still a dry run until the call confirms it.
 
-## Approvals stay with a person
+## Approval follows the account's permission
 
-The server marks every call it runs as an agent's
-(`BLOWHORN_ACTOR=agent`), whatever its own environment says. Setting
-`BLOWHORN_ACTOR=human` in a client's config does not change that: the
-server ignores it and says so when it starts, so no config can make an
-assistant look like a person. Blowhorn's approval mode reads that mark.
-Approval mode is a Team plan feature: on a plan that includes approval
-before publishing, under approval mode `agent` or `all`, what an
-assistant queues waits for a person, and its ad-hoc actions are held the
-same way. No plan includes it yet, so for now the mode is `off`.
+The local server runs every call with the Blowhorn account signed in on
+your computer. An assistant can do what that account can do, and
+Blowhorn does not try to tell an assistant from a person: a mark on a
+call is only a claim, and whoever sets up the call could change it. A
+permission is checked against your account, so it holds whoever is
+asking.
 
-Approving is a person's act. The approve command refuses an agent
-caller in every mode, so an assistant can queue work but cannot
-approve it. On this server, `confirm` is the assistant's go-ahead for
-a single call. It is not your approval in the app. If you want to see
-every post before it goes out, use the approval mode and the queue on a
-plan that includes it, not a confirmed call.
+That is how approval before publishing works, on a Team plan that
+includes it. An account without the Decide Content Item Approvals
+permission has what it queues held, cannot approve it, and cannot
+publish around the queue. An account with the permission is not held,
+and neither is an assistant using it. To have an assistant's posts wait
+for you, sign the assistant's computer in to an account that does not
+hold the permission.
 
-Under approval mode `off`, which is every run's mode until your plan
-includes approval before publishing, no approval step holds a ready
-item. An assistant's confirmed writes keep the approval it sets (an
-item stays a draft unless marked ready), and a confirmed action
-publishes. Until then, leave calls unconfirmed (they run as dry runs)
-and confirm only what you have read.
+No plan includes the feature yet, so for now nothing is held. An
+assistant's confirmed writes keep the approval it sets (an item stays a
+draft unless marked ready), a confirmed approval approves, and a
+confirmed action publishes. On this server, `confirm` is the go-ahead
+for a single call. Leave calls unconfirmed (they run as dry runs) and
+confirm only what you have read.
 
 ## Secrets stay out of the conversation
 
@@ -160,21 +158,24 @@ this:
   platform credentials. Values under secret-named keys are redacted
   before a result leaves.
 - **Two gates decide what posts.** Your desktop app posts an item only
-  when it is marked ready and nothing holds it for approval. Whether an
-  AI app's write is held follows your plan: approval before publishing
-  is a plan feature (see [Pricing](https://blowhorn.ai/pricing)), and
-  no plan includes it yet. Until your plan includes it, an AI app's
-  write is never held, so an item it marks ready is posted on your own
-  schedule and one it leaves unmarked waits as a draft for you. Once
-  your plan includes it, everything an AI app writes is held until a
-  person approves it in the app's **Held for approval** list, even when
-  the app marked it ready.
+  when it is marked ready and nothing holds it for approval. Whether a
+  write is held follows your plan and the writer's permissions, never
+  whether a person or an AI app made it. Approval before publishing is a
+  plan feature (see [Pricing](https://blowhorn.ai/pricing)), and no plan
+  includes it yet. Until your plan includes it, no write is held for
+  lack of a permission, so an item an AI app marks ready is posted on
+  your own schedule and one it leaves unmarked waits as a draft for you.
+  Once your plan includes it, a write by anyone without the **Decide
+  Content Item Approvals** permission is held until someone who has it
+  approves it in the app's **Held for approval** list, even when the
+  item is marked ready. An AI app's connection never carries that
+  permission, so everything an AI app writes is held.
 
-  The app also cannot then arm a schedule
-  that acts on a platform by itself (a follow, an invitation, a
-  connection request, an acceptance, a comment that carries its
+  Anyone without that permission, an AI app included, also cannot then
+  arm a schedule that acts on a platform by itself (a follow, an
+  invitation, a connection request, an acceptance, a comment that carries its
   message, or a post set to amplify), except as a dry run. See
-  [Approve posts an AI app wrote](/docs/how-to/publish/approve-ai-app-posts/).
+  [Approve held posts](/docs/how-to/publish/approve-ai-app-posts/).
 - **Sensitive writes are labeled.** Taking an item back out of the
   queue, cancelling a schedule and stopping all scheduled work can end
   something a person set up. They carry the MCP destructive hint, so a
@@ -183,9 +184,12 @@ this:
   need a Blowhorn plan. Without one, the call is refused with
   `plan_required` and does nothing; the refusal says what the plan
   lacks and that an organization admin or owner can change it.
-- **Limits hold every AI app.** Each organization has a daily cap on
-  items and another on schedules created by AI apps (the reference
-  lists the [tool error each answers](/docs/reference/mcp-server/#status-handling)). An edit must name
+- **Limits hold every writer.** Your plan sets how many items and how
+  many schedules your organization may create each day (UTC). Each
+  count takes in everything the organization created that day, by a
+  person, the desktop app or an AI app, so an AI app cannot use more
+  than the plan allows (the reference lists the
+  [tool error each answers](/docs/reference/mcp-server/#status-handling)). An edit must name
   the version it read (`expectedFingerprint` or `expectedUpdatedAt`), so
   a stale edit changes nothing, and a retry with the same
   `idempotencyKey` creates nothing twice.

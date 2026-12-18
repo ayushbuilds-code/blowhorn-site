@@ -16,22 +16,22 @@
   (integration-row maps), labels (dict exception id -> label), exceptions
   (the data list), rows (flat cells), supportedRows (rows with status
   supported), copy (the matrix block). */ -}}
-{{- $m := site.Data.integrations.matrix -}}
+{{- $m := hugo.Data.integrations.matrix -}}
 {{- if not $m }}{{ errorf "action-matrix: data/integrations.json has no matrix block" }}{{ end -}}
 {{- $labels := dict "supported" "" -}}
 {{- range $m.exceptions }}{{ $labels = merge $labels (dict .id .label) }}{{ end -}}
 {{- $platforms := slice -}}
-{{- range site.Data.integrations.platforms }}{{ $platforms = $platforms | append (partial "integration-row.html" .) }}{{ end -}}
+{{- range hugo.Data.integrations.platforms }}{{ $platforms = $platforms | append (partial "integration-row.html" .) }}{{ end -}}
 {{- $groupIds := slice -}}
-{{- range site.Data.actions.groups }}{{ $groupIds = $groupIds | append .id }}{{ end -}}
-{{- range site.Data.actions.actions }}
+{{- range hugo.Data.actions.groups }}{{ $groupIds = $groupIds | append .id }}{{ end -}}
+{{- range hugo.Data.actions.actions }}
   {{- if not (in $groupIds .group) }}{{ errorf "action-matrix: action %q has group %q, not in data/actions.json groups" .id .group }}{{ end -}}
 {{- end -}}
 {{- $groups := slice -}}
 {{- $rows := slice -}}
-{{- range $gi, $g := site.Data.actions.groups }}
+{{- range $gi, $g := hugo.Data.actions.groups }}
   {{- $acts := slice -}}
-  {{- range $ai, $v := where site.Data.actions.actions "group" $g.id }}
+  {{- range $ai, $v := where hugo.Data.actions.actions "group" $g.id }}
     {{- $base := partial "action-resolve.html" (dict "id" $v.id) -}}
     {{- $cells := slice -}}
     {{- range $p := $platforms }}
@@ -56,5 +56,5 @@
   {{- if not $acts }}{{ errorf "action-matrix: group %q has no actions" $g.id }}{{ end -}}
   {{- $groups = $groups | append (dict "id" $g.id "name" $g.name "summary" $g.summary "actions" $acts) -}}
 {{- end -}}
-{{- if ne (len $rows) (mul (len site.Data.actions.actions) (len $platforms)) }}{{ errorf "action-matrix: every action must sit in exactly one group" }}{{ end -}}
+{{- if ne (len $rows) (mul (len hugo.Data.actions.actions) (len $platforms)) }}{{ errorf "action-matrix: every action must sit in exactly one group" }}{{ end -}}
 {{- return dict "groups" $groups "platforms" $platforms "labels" $labels "exceptions" $m.exceptions "rows" $rows "supportedRows" (where $rows "status" "supported") "copy" $m -}}

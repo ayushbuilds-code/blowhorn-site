@@ -194,6 +194,10 @@ ffmpeg -i film.mp4 -c:v libx264 -profile:v high -crf 25 -tune animation -preset 
 ffmpeg -i film.mp4 -c:v libvpx-vp9 -crf 38 -b:v 0 -row-mt 1 -c:a libopus -b:a 48k -ac 1 static/assets/video/battalion-thunder.webm
 ```
 
+When every Signal hero variant uses the film, the home head preloads that
+poster as a high-priority image. This does not preload the video streams.
+Other home layouts and mixed-media rotations do not get that hint.
+
 The poster is a still, not a frame of the film:
 `static/assets/video/battalion-thunder-poster-megaphone.webp`, 1920 x 1080,
 in the Locked-6 cartoon style. Major Blowhorn sounds off from a rock while the

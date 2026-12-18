@@ -54,7 +54,7 @@
 {{- $desc := $page.Description | default $page.Summary | default site.Params.description -}}
 {{- if $page.IsHome }}
   {{- $hero := partial "hero-variant.html" . -}}
-  {{- $desc = printf "%s %s" $hero.headline ($hero.subhead | default site.Data.hero.tagline) -}}
+  {{- $desc = printf "%s %s" $hero.headline ($hero.subhead | default hugo.Data.hero.tagline) -}}
 {{- else if and $kind $item }}
   {{- $desc = $page.Description | default $item.description | default $desc -}}
 {{- end }}

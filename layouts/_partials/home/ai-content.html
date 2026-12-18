@@ -1,6 +1,6 @@
 {{- /* Your model or ours: the content generation teaser before Pricing. Copy
   from data/home_ai.json content (schema: schemas/home_ai.schema.json). */ -}}
-{{- $c := site.Data.home_ai.content -}}
+{{- $c := hugo.Data.home_ai.content -}}
 {{- if not $c }}{{ errorf "signal home: data/home_ai.json needs content" }}{{ end -}}
       <section id="{{ $c.id }}" class="section ai-content" aria-labelledby="{{ $c.id }}-title">
         <div class="wrap">

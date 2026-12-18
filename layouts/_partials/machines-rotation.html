@@ -5,7 +5,7 @@
   unknown variant or when default is not in the rotation. Mode and
   interval are schema-checked; this partial only resolves ids.
   See docs/machines-variants.md. */ -}}
-{{- $data := site.Data.machines -}}
+{{- $data := hugo.Data.machines -}}
 {{- $cfg := $data.rotation -}}
 {{- $ids := slice -}}
 {{- with $cfg.ids }}{{ $ids = . }}{{ else }}{{ range $data.variants }}{{ $ids = $ids | append .id }}{{ end }}{{ end -}}

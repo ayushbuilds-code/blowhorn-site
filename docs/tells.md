@@ -44,7 +44,7 @@ copy and address in `data/support.json` (schema: `schemas/support.schema.json`),
 a Dispatch card so it never matches the Field-toned Tells card above it. Both
 carry `docs-rail-card` plus `docs-rail-card-toc` or `-end`, and those rules in
 `assets/scss/_styles_project.scss` decide which copy shows; a new rail card
-takes the same classes. Its mailto subject names the page the reader was on.
+takes the same classes. Its link takes readers to the support page.
 
 The alternate home layout (`/home-reveille/`) does not render
 `signal.html` and carries no band. Prose links in the docs (synced from the

@@ -6,7 +6,7 @@
 {{- with .Params.redirect_to_param }}{{ $to = index site.Params . }}{{ end -}}
 {{- if not (hasPrefix $to "http") }}{{ $to = $to | relURL }}{{ end -}}
 <!DOCTYPE html>
-<html lang="{{ site.LanguageCode }}">
+<html lang="{{ site.Language.Locale }}">
   <head>
     <title>{{ .Title }} | {{ site.Title }}</title>
     <meta charset="utf-8">

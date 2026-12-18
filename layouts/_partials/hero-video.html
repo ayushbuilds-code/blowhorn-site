@@ -1,7 +1,9 @@
 {{- /* The Signal hero film, from data/hero.json media.video (schema:
   schemas/hero.schema.json), placement inline-expand. Captions are burned
   into the picture. It sits small beside the hero copy on its poster with a
-  Play the film button; assets/js/hero-video.js grows the frame into a modal
+  Play the film button. Keep the clips unloaded until play; the poster has
+  fixed dimensions and native controls still work without JavaScript.
+  assets/js/hero-video.js grows the frame into a modal
   dialog (90% of the window width, full width on small screens) and plays
   it per media.video.playback (loop, sound, end). Escape, the backdrop or
   Close shrinks it back. Without JavaScript the native controls show
@@ -11,7 +13,7 @@
 <figure class="hero-film" data-hero-film data-loop="{{ $pb.loop }}" data-sound="{{ $pb.sound }}" data-end="{{ $pb.end }}" aria-labelledby="hero-art-title">
   <figcaption class="visually-hidden"><span id="hero-art-title">{{ .label }}</span>. {{ .description }}</figcaption>
   <div class="hero-film-frame" data-film="frame">
-    <video controls{{ if not $pb.sound }} muted{{ end }}{{ if $pb.loop }} loop{{ end }} playsinline preload="metadata" width="{{ .width }}" height="{{ .height }}" poster="{{ .poster | relURL }}" aria-labelledby="hero-art-title">
+    <video controls{{ if not $pb.sound }} muted{{ end }}{{ if $pb.loop }} loop{{ end }} playsinline preload="none" width="{{ .width }}" height="{{ .height }}" poster="{{ .poster | relURL }}" aria-labelledby="hero-art-title">
       <source src="{{ .webm | relURL }}" type="video/webm">
       <source src="{{ .mp4 | relURL }}" type="video/mp4">
     </video>

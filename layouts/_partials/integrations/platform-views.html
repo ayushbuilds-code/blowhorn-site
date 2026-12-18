@@ -5,8 +5,8 @@
   name/logo/actions come from hugo.Data.platforms plus data/actions.json.
   By role: every role in data/roles.json, in weight order, highlights its own
   platforms list; an id that is not a platform here fails the build. */ -}}
-{{- $data := site.Data.integrations -}}
-{{- $roles := sort site.Data.roles.roles "weight" -}}
+{{- $data := hugo.Data.integrations -}}
+{{- $roles := sort hugo.Data.roles.roles "weight" -}}
 {{- $counts := partial "platform-counts.html" . -}}
 {{- $rows := slice -}}
 {{- range $data.platforms }}{{ $rows = $rows | append (partial "integration-row.html" .) }}{{ end -}}

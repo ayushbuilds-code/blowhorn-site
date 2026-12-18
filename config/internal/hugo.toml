@@ -177,31 +177,40 @@ renderSegments = ["internal"]
     # excluded. The documents do not move and are not copied; the build
     # renders the files in internal/design, internal/specs,
     # internal/plans and internal/research directly.
+    # HTML files stay out as well: the ones there are standalone
+    # prototypes, templates and test pages kept beside a document, not
+    # documents themselves. Hugo does not render HTML content by default
+    # (security.allowContent), and as a page each would carry a whole
+    # HTML document inside the site's layout; major-motion/index.html
+    # would also claim the URL of major-motion.md. The ! patterns are
+    # Hugo's `files` glob slice, which replaced excludeFiles (removed
+    # after Hugo 0.153); `**.html` matches at any depth, the mount's own
+    # root included.
     [[module.imports.mounts]]
       source = "internal/design/hugo/design"
       target = "content/internal/design"
     [[module.imports.mounts]]
       source = "internal/design"
       target = "content/internal/design"
-      excludeFiles = ["hugo/**", "README.md"]
+      files = ["! hugo/**", "! README.md", "! **.html"]
     [[module.imports.mounts]]
       source = "internal/specs/hugo/specs"
       target = "content/internal/specs"
     [[module.imports.mounts]]
       source = "internal/specs"
       target = "content/internal/specs"
-      excludeFiles = ["hugo/**", "README.md"]
+      files = ["! hugo/**", "! README.md", "! **.html"]
     [[module.imports.mounts]]
       source = "internal/plans/hugo/plans"
       target = "content/internal/plans"
     [[module.imports.mounts]]
       source = "internal/plans"
       target = "content/internal/plans"
-      excludeFiles = ["hugo/**", "README.md"]
+      files = ["! hugo/**", "! README.md", "! **.html"]
     [[module.imports.mounts]]
       source = "internal/research/hugo/research"
       target = "content/internal/research"
     [[module.imports.mounts]]
       source = "internal/research"
       target = "content/internal/research"
-      excludeFiles = ["hugo/**", "README.md"]
+      files = ["! hugo/**", "! README.md", "! **.html"]

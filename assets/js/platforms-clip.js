@@ -19,7 +19,16 @@
   function start(v) {
     v.currentTime = 0;
     var p = v.play();
-    if (p && p.catch) p.catch(function () { v.controls = true; });
+    if (p && p.then) p.then(function () {
+      v.controls = false;
+      btn.hidden = false;
+    }, function (e) {
+      // A pause() from scrolling away aborts play(); that is not a block.
+      if (e && e.name === 'AbortError') return;
+      // Autoplay is blocked: leave only the native controls.
+      v.controls = true;
+      btn.hidden = true;
+    });
   }
 
   Array.prototype.forEach.call(videos, function (v) {

@@ -21,10 +21,10 @@ of the click, never `sent`.
 1. Open the profile on the platform and check whether the post is there.
 2. If it is there, record it on the activity so it stays done.
 3. If it is not there, and you want a run to try the activity again, clear `Date
-   Promoted` with `blowhorn content upsert`:
+   Promoted` with `blowhorn content save`:
 
 ```bash
-blowhorn content upsert --activity 12 --payload '{"Date Promoted": ""}'
+blowhorn content save --activity 12 --payload '{"Date Promoted": ""}'
 ```
 
 Never clear the date on a guess. Clearing it re-queues the activity, and if the

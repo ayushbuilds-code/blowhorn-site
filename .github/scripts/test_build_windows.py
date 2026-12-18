@@ -26,9 +26,16 @@ class BuildWindowsWorkflowTest(unittest.TestCase):
         cls.job = cls.doc["jobs"]["build-windows"]
         cls.win11 = cls.doc["jobs"]["build-windows-win11"]
 
-    def test_only_a_manual_dispatch_starts_it(self):
+    def test_only_a_manual_dispatch_or_the_master_cut_starts_it(self):
+        # workflow_dispatch by hand (make release included), and workflow_call from
+        # cut-desktop-release.yml. Never pull_request, push or release.
         triggers = self.doc.get(True) or self.doc.get("on")
-        self.assertEqual(set(triggers), {"workflow_dispatch"})
+        self.assertEqual(set(triggers), {"workflow_dispatch", "workflow_call"})
+        call = triggers["workflow_call"]
+        self.assertEqual({name for name, spec in call["inputs"].items() if spec.get("required")}, {"ref", "version"})
+        self.assertEqual(call["inputs"]["runner"]["default"], "github-hosted")
+        self.assertNotIn("win11_label", call["inputs"])
+        self.assertEqual(set(call["secrets"]), {"DMG_SOURCE_TOKEN"})
 
     def test_no_linux_gates_and_no_separate_validate_job(self):
         # No Linux gates anywhere: the Windows build (with its win11 half) and its smoke, no
@@ -184,6 +191,13 @@ class BuildWindowsWorkflowTest(unittest.TestCase):
         steps = {step.get("name"): step for step in self.doc["jobs"]["smoke-windows"]["steps"]}
         self.assertEqual(steps["Chrome, the app and the uninstaller"].get("if"), "${{ !cancelled() }}")
         self.assertNotIn("if", steps["Install, run the engine, uninstall"])
+
+    def test_a_failed_smoke_keeps_the_chrome_lab_s_install_record(self):
+        steps = {step.get("name"): step for step in self.doc["jobs"]["smoke-windows"]["steps"]}
+        keep = steps["Keep the install and uninstall record"]
+        self.assertEqual(keep["if"], "${{ failure() }}")
+        self.assertEqual(keep["with"]["path"], "${{ runner.temp }}/lab-record/")
+        self.assertIn('LAB_LOG_DIR="$RUNNER_TEMP/lab-record"', steps["Chrome, the app and the uninstaller"]["run"])
 
     def test_the_smoke_script_prints_labels_never_program_output(self):
         script = (WORKFLOW.parents[1] / "scripts" / "build-windows" / "smoke.py").read_text()

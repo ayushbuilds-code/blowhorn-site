@@ -7,6 +7,9 @@
   var root = document.querySelector('[data-posture]');
   if (!root || !root.querySelector('.posture-loop')) return;
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  // Safari is not expected to draw the clip's transparency (it would show a black box), so it keeps the still.
+  var safari = /^((?!chrome|chromium|crios|fxios|android).)*safari/i.test(navigator.userAgent);
+  if (safari) return;
   var onScreen = false;
   function sync() {
     root.querySelectorAll('.posture-figure').forEach(function (label) {

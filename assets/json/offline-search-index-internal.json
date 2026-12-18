@@ -1,5 +1,5 @@
 {{- /* Offline search index for the internal environment only. Docsy's
-  assets/json/offline-search-index.json ranges .Site.AllPages, which does
+  assets/json/offline-search-index.json ranges each site's .Pages, which do
   not include pages cascaded to build.list local. This walks /internal
   instead, and the public build never executes it. */ -}}
 {{- $root := site.GetPage "/internal" -}}

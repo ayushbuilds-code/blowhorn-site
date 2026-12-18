@@ -6,16 +6,19 @@ weight: 36
 
 
 `make onboarding-e2e` walks the desktop app's first-muster wizard from sign-in
-through a dry run of the first post, and Create account on its own. It uses the app you just built
-(`desktop/out`), a local stand-in for the Blowhorn service, and a throwaway Google Chrome
-profile. It does not sign in to a social platform, and it does not open your
+through a dry run of the first post, then the setup screens for other states of
+Google Chrome. No walk checks Create account: the list of walks below is followed
+by the tests that cover parts of it. The check uses the app you just built
+(`desktop/out`), a local stand-in for the Blowhorn service, and a throwaway
+Google Chrome profile. It does not sign in to a social platform, and it does not open your
 own Chrome profile.
 
 The throwaway Chrome has two profiles, as a person's now
 does: Chrome's main profile, started once and left empty, and a second profile
 set aside for Blowhorn, which gets the extension and any planted logins. The
 walk passes the Chrome profile intro and checks that the Chrome profiles screen
-lists the second profile and does not show the main profile.
+lists the second profile and does not show the main profile. Each `chrome-` walk
+starts from its own Chrome instead, described in the list of walks.
 
 The throwaway home is seeded from the same `.blowhorn.yaml` a packaged app
 seeds, then given a `postgres` backend. That is the file an older install
@@ -27,19 +30,19 @@ activity would be held for quiet hours and exits 1, and the walk accepts
 that; at any other time it must exit 0. A `blowhorn post --dry-run` then
 reports the fixture row without publishing it.
 
-It runs four walks. The happy path and `linkedin-session` are the same walk,
-but `linkedin-session` first plants a cookie named `li_at` in the throwaway
+It runs eight walks, listed below. The happy path and `linkedin-session` are
+the same walk, but `linkedin-session` first plants a cookie named `li_at` in the throwaway
 Chrome profile. Only the cookie's name matters, as with the planted Slack
 login. With the cookie, Confirm and then Discover have to record exactly
 one LinkedIn account in the local Cloud: connected, with no credential,
 and mapped to the new profile. `blowhorn profile accounts` has to list it
 too. Without the cookie, no LinkedIn account may be recorded. In both walks,
-Home's Connect an account step must match the local Cloud: it is done only
+Home's Connect a social account step must match the local Cloud: it is done only
 when a connected account is mapped to a profile.
 
 After setup, both walks also check the console a new person sees:
 
-- **Connect an account** (happy path only, where nothing is connected yet):
+- **Connect a social account** (happy path only, where nothing is connected yet):
   Home's button opens its own step, not the Profiles table. LinkedIn's row
   there says which Chrome profile to sign in to and offers **Open LinkedIn
   sign-in** and **Check again**, with no form field.
@@ -68,12 +71,6 @@ After setup, both walks also check the console a new person sees:
   duty switch's tooltip names the next run, and any other kind is checked against that kind's own line.
   `run.json` records the kind and whether this Mac's service is registered.
 
-`empty-profile` covers
-a new organization with no planted logins. `sign-up` presses Create account,
-which opens Blowhorn's sign-up page; the person confirms their email
-in the browser and the app signs in with no further click. To run one walk,
-pass `--variant <name>`.
-
 Build the app first, from `desktop/`, with the electron-vite build, and build
 it again after a pull, a rebase or any edit under `desktop/src`. The check
 launches whatever is in `desktop/out` and refuses to start when that build is
@@ -100,23 +97,44 @@ The check walks the variants in turn; `--variant <name>` runs one:
   LinkedIn is found signed in and recorded as a connected account.
 - **empty-profile:** a new organization with one Chrome profile and no
   saved logins.
-- **sign-up:** Create account. It checks that the browser opens Blowhorn's
-  sign-up page (`/registration`), never the sign-in page, and that once the
-  stand-in confirms the email the wizard moves past the sign-in without
-  anything being pressed in the app.
+- **chrome-never-opened:** Google Chrome has never been started. Setup holds
+  before the welcome until **Open Google Chrome** starts it, then shows the
+  welcome. The walk ends there, without signing in.
+- **chrome-main-only:** Chrome has only its main profile. Setup does not list
+  it, and offers to create Blowhorn's own.
+- **chrome-main-plus-blowhorn:** Chrome has its main profile and Blowhorn's.
+  Setup lists Blowhorn's, offers **Confirm**, and does not offer to create
+  another.
+- **chrome-several-personal:** Chrome has its main profile and two more, none of
+  them Blowhorn's. Setup lists the two and offers to add one.
+- **chrome-blowhorn-mapped:** the walk confirms Blowhorn's profile and reloads
+  the app. Setup reopens past the profile choice, not on it again.
 
-Every walk also checks three things that a real re-run once got wrong:
+**No walk checks Create account.** The welcome has one button, **Continue in your
+browser**, which opens the sign-in page for a new account too, so the walk that
+pressed Create account was removed. Nothing now takes the built app from the sign-up
+page to a signed-in account. These tests cover parts of it:
+
+- `desktop/tests/onboarding.test.ts`: the app recognizes `blowhorn://signup`, and
+  a sign-up runs `blowhorn auth login --sign-up` and opens only the page that
+  command names. The command is a fake.
+- `engine/rust/contract/cases/auth-login-dry-run-sign-up-json.json`: that command
+  names the sign-up page (`/registration`). It is a dry run, so it opens nothing.
+- `engine/rust/mock-cloud/tests/fixture_api_auth.rs`: the stand-in's own sign-up
+  page waits for the email before it answers. It tests the stand-in, not the app.
+
+The walks also check three things that a real re-run once got wrong. The first two
+apply to every walk that signs in, which is all but `chrome-never-opened`:
 
 - **Signing in and setting up your account move on by themselves.** A
   sign-in that worked never stops on You're signed in, and with one
   organization the wizard reaches the Chrome profile intro with nothing
   pressed after Sign in.
 - **One sign-in opens one browser tab.** The recorder that stands in for the
-  browser must see exactly one open of the local Cloud, `/login` for sign-in
-  and `/registration` for Create account, counted after the callback has had
-  time to open anything else. The stand-in gives an account made through
-  `/registration` no plan, so the sign-up walk is the one that would catch a
-  second tab on the Cloud dashboard.
+  browser must see exactly one open of the local Cloud, on `/login`, counted
+  after the callback has had time to open anything else. The account in every
+  walk has a plan. An account with none once got a second tab, on the Cloud
+  dashboard: `desktop/tests/onboarding.test.ts` checks that case, and no walk does.
 - **The app quits on `SIGTERM`.** Each walk ends by sending the app
   `SIGTERM`. The app and every process it started must be gone within 10
   seconds with no `SIGKILL`, and no Chrome may be left on the throwaway
@@ -127,6 +145,11 @@ launch without it, so it never registers the real background service. The
 check reads `launchctl print gui/<uid>/ai.blowhorn.service` before the first
 walk and after the last, and fails if the registration changed. It only reads:
 a leftover registration from an earlier run is reported, never removed.
+
+Some steps change an account straight in the local Cloud. The app keeps its last
+answer about accounts for up to a minute, so the walk waits until the app reads
+the change before it goes on. A pause of about a minute at `connect-account-step`
+(twice) or `routine-next-run` in the happy path is expected.
 
 Each step prints its name. Each variant writes its run to
 `data/cache/e2e/onboarding/<run-id>/` in the checkout, the directory the script

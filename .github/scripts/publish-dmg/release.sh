@@ -14,6 +14,11 @@
 # never arrives, this fails and leaves the draft unpublished, so the tag
 # never becomes an immutable published release without those assets.
 #
+# When dmg-cli staged dist/cli/ (publish-dmg's dmg_run_id), the CLI tarball and
+# its .sha256 come from the signed build-dmg.yml run: they are attached in the
+# same `gh release create`, their digests are read back from the draft, and the
+# release publishes without waiting.
+#
 # Env: GH_TOKEN, GH_REPO, VERSION (vX.Y.Z), PRERELEASE, DRAFT, GITHUB_SHA,
 # optional GITHUB_STEP_SUMMARY, optional CLI_TARBALL_WAIT (seconds, default
 # 1800), optional CLI_TARBALL_POLL (seconds, default 30).
@@ -33,6 +38,19 @@ if [[ -e dist/windows ]]; then
   for file in "${windows[@]}"; do
     if [[ ! -s "$file" ]]; then
       echo "::error::dist/windows/ is missing $(basename "$file"); refusing to create a release with part of the Windows build"
+      exit 1
+    fi
+  done
+fi
+
+tarball="blowhorn-cli-${bare}-macos-universal.tar.gz"
+shafile="${tarball}.sha256"
+cli=()
+if [[ -e dist/cli ]]; then
+  cli=("dist/cli/${tarball}" "dist/cli/${shafile}")
+  for file in "${cli[@]}"; do
+    if [[ ! -s "$file" ]]; then
+      echo "::error::dist/cli/ is missing $(basename "$file"); refusing to create a release with part of the CLI tarball"
       exit 1
     fi
   done
@@ -79,27 +97,31 @@ if [[ "$PRERELEASE" == "true" ]]; then
 else
   flags+=(--latest)
 fi
-gh release create "$VERSION" "${flags[@]}" dist/*.dmg dist/SHA256SUMS.txt ${windows[@]+"${windows[@]}"}
+gh release create "$VERSION" "${flags[@]}" dist/*.dmg dist/SHA256SUMS.txt ${windows[@]+"${windows[@]}"} ${cli[@]+"${cli[@]}"}
 
-# Immutable releases take no upload once published, so a Windows file whose
+# Immutable releases take no upload once published, so a Windows or CLI file whose
 # digest on the draft differs from the staged one must never be published.
-if [[ ${#windows[@]} -gt 0 ]]; then
+if [[ ${#windows[@]} -gt 0 || ${#cli[@]} -gt 0 ]]; then
   assets="$(gh release view "$VERSION" --json assets)"
-  for file in "${windows[@]}"; do
+  for file in ${windows[@]+"${windows[@]}"} ${cli[@]+"${cli[@]}"}; do
     name="$(basename "$file")"
     want="sha256:$(sha256_of "$file") $(wc -c <"$file" | tr -d ' ')"
     got="$(jq -r --arg name "$name" '[.assets[] | select(.name == $name)] | if length == 1 then "\(.[0].digest // "none") \(.[0].size)" else "missing" end' <<<"$assets")"
     if [[ "$got" != "$want" ]]; then
-      echo "::error::draft ${VERSION} holds ${name} as '${got}', expected '${want}'; leaving it a draft so it is not published immutable with a bad Windows asset"
+      echo "::error::draft ${VERSION} holds ${name} as '${got}', expected '${want}'; leaving it a draft so it is not published immutable with a bad asset"
       exit 1
     fi
-    echo "windows: ${name} on the draft matches (${want})"
+    label=windows; [[ "$file" == dist/cli/* ]] && label=cli
+    echo "${label}: ${name} on the draft matches (${want})"
   done
 fi
 
 summarize() {
   if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
     echo "### Release ${VERSION} created (draft=${DRAFT}, prerelease=${PRERELEASE})" >>"$GITHUB_STEP_SUMMARY"
+    if [[ ${#cli[@]} -gt 0 ]]; then
+      echo "It carries the CLI tarball ${tarball} and its .sha256 from the signed build." >>"$GITHUB_STEP_SUMMARY"
+    fi
     if [[ ${#windows[@]} -gt 0 ]]; then
       echo "It carries the Windows preview installer ${installer}, its .sha256 and ${certificate}." >>"$GITHUB_STEP_SUMMARY"
     else
@@ -122,8 +144,13 @@ if [[ "$PRERELEASE" == "true" ]]; then
   exit 0
 fi
 
-tarball="blowhorn-cli-${bare}-macos-universal.tar.gz"
-shafile="${tarball}.sha256"
+if [[ ${#cli[@]} -gt 0 ]]; then
+  echo "cli: ${tarball} came from the signed build and matches the draft; publishing"
+  gh release edit "$VERSION" --draft=false
+  summarize
+  exit 0
+fi
+
 WAIT="${CLI_TARBALL_WAIT:-1800}"
 POLL="${CLI_TARBALL_POLL:-30}"
 if ! [[ "$WAIT" =~ ^[0-9]+$ ]]; then
@@ -145,7 +172,7 @@ draft_has_cli_tarball() {
 waited=0
 until draft_has_cli_tarball; do
   if [[ "$waited" -ge "$WAIT" ]]; then
-    echo "::error::draft ${VERSION} has no ${tarball} (and ${shafile}) after ${WAIT}s; leaving it a draft so it is not published immutable without the CLI assets. The product repo uploads them with tools/scripts/release/publish-cli-formula.sh."
+    echo "::error::draft ${VERSION} has no ${tarball} (and ${shafile}) after ${WAIT}s; leaving it a draft so it is not published immutable without the CLI assets. Re-send the publish with dmg_run_id (a build-dmg.yml run of this version, kept 1 day; re-run build-dmg.yml in developer-id mode if it has expired) to attach the signed build's tarball, or upload both files to the draft from the product repo with tools/scripts/release/publish-cli-formula.sh."
     exit 1
   fi
   echo "waiting for ${tarball} on draft ${VERSION} (${waited}s of ${WAIT}s)"

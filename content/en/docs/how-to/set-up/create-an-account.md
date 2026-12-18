@@ -5,22 +5,25 @@ weight: 34
 ---
 
 
-Your Blowhorn account lives in [Blowhorn](https://cloud.blowhorn.ai). The app's **Sign in** step has
-two buttons:
+Your Blowhorn account lives in [Blowhorn](https://cloud.blowhorn.ai). The app's welcome has one
+button for it, **Continue in your browser**, whether or not you have an
+account yet. It opens Blowhorn's sign-in page in your browser:
 
-- **Sign in:** opens your browser to sign in to an account you already have.
-- **Create account:** opens your browser so you can sign up.
+- **If you have an account:** sign in there.
+- **If you are new:** choose **Sign up** on that page, beside **Login**, and
+  create your account.
 
 Either way, the browser comes straight back to the app. There is no
 separate page asking you to allow the sign-in. The browser tab says
 Blowhorn received the answer: close it and return to the app, where the
 step has ticked off. The app never sees your password.
 
-## How Create account works today
+If you signed in on this computer before and your sign-in ended, the button
+says **Sign in** instead. It opens the same page.
 
-- **Your browser opens Blowhorn's sign-up page.** Sign in opens the
-  sign-in page instead. Either one sends you back to the app when it
-  finishes.
+## How creating an account works
+
+- **You sign up in your browser,** on Blowhorn's own page, never in the app.
 - **Google and GitHub work too:** they always run in your browser.
 - **Nothing to copy or paste:** when sign-up finishes, the page hands you
   back to the app and the step ticks off.
@@ -28,11 +31,12 @@ step has ticked off. The app never sees your password.
   verification email. After you follow its link, the browser goes straight
   back to the app and the step ticks off by itself. You do not need to
   switch back to the app or press anything there.
-  The wait for a sign-up is ten minutes, twice the sign-in wait. If the
-  wait runs out anyway, your account is kept: verify your email, then
-  sign in. You do not need to create the account again.
+  The app waits ten minutes for the browser, the same for a sign-up as for
+  a sign-in. If the wait runs out anyway, your account is kept: verify your
+  email, then sign in. You do not need to create the account again.
 
-From the command line, `blowhorn auth login --sign-up` does the same thing.
+From the command line, `blowhorn auth login --sign-up` does the same thing
+and opens the sign-up page directly.
 
 
 ## Create an account from the command line

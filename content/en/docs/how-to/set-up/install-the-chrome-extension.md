@@ -120,8 +120,12 @@ is missing, then follow its one button:
   it again; it appears only when a new version of Blowhorn needs
   something the earlier setup did not do.
 - **Sign in** - opens the app's sign-in.
-- **Map this profile in Blowhorn** - opens the app's mapping screen for
-  this Chrome profile.
+- **Map this profile in Blowhorn** - the extension is connected to the
+  app, but this Chrome profile is not linked to a Blowhorn profile yet,
+  so Blowhorn will not act here. The panel shows both facts; the button
+  opens the app's mapping screen for this Chrome profile. If this is
+  your main Chrome profile, create a dedicated one first, then map that
+  one instead.
 
 When everything is in place the panel names the linked Blowhorn
 profile and signed-in account, and offers **Change mapping**. The app

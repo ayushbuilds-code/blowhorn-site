@@ -950,7 +950,7 @@ html.hero-film-locked, html.hero-film-locked body { overflow: hidden; }
   margin-top: var(--space-4);
 }
 @media (min-width: 640px) { .plat-row { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.plat-catalog { text-align: center; margin-top: var(--space-8); }
+.plat-catalog { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); text-align: center; margin-top: var(--space-8); }
 
 /* Signal restores the brand's white tiles. Reveille's #platforms rules frost
    the tile and invert X/GitHub in OS dark; do not change those. */
@@ -1028,7 +1028,9 @@ html[data-theme="signal"] #platforms .logo-tile img[src*="github-invertocat-blac
   box-shadow: 0 0 0 var(--stroke-hairline) var(--line), var(--shadow-soft);
   background: var(--surface-raised);
 }
-.plat-clip { position: relative; }
+/* The stage holds only the clip, so the button centers on the video and not
+   on the whole figure, which also holds the per-platform strip. */
+.plat-clip-stage { position: relative; }
 .plat-clip-ctl {
   position: absolute;
   top: 50%;
@@ -1050,6 +1052,7 @@ html[data-theme="signal"] #platforms .logo-tile img[src*="github-invertocat-blac
   border: 1px solid rgba(255, 255, 255, 0.25);
   backdrop-filter: blur(6px);
 }
+.plat-clip-ctl .constellation-pause[hidden] { display: none; }
 /* The per-platform activity highlight (home/plat-highlight.html, #652):
    a colour-coded strip under the clip, one row per platform the film
    features, in film order. Each action chip is coloured by its action
@@ -1485,3 +1488,85 @@ html[data-theme="signal"] #platforms .logo-tile img[src*="github-invertocat-blac
   background: rgba(255, 255, 255, 0.06);
   color: var(--teal-bright);
 }
+
+.posture-preview:not([hidden]) {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 40rem;
+  margin: var(--space-3) auto var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--near-black);
+  color: var(--cream);
+}
+.posture-preview[data-stop="0"] { --posture-tone: var(--teal-bright); }
+.posture-preview[data-stop="1"] { --posture-tone: var(--yellow); }
+.posture-preview[data-stop="2"] { --posture-tone: var(--coral); }
+.posture-preview-range {
+  --posture-mark-size: 3.5rem;
+  appearance: none;
+  width: 100%;
+  height: 2.75rem;
+  margin: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 2rem;
+  background:
+    linear-gradient(to bottom, color-mix(in srgb, var(--cream) 22%, transparent), transparent 52%),
+    linear-gradient(to right,
+      var(--teal-deep) 0 calc(100% / 3),
+      var(--yellow) calc(100% / 3) calc(100% / 3 * 2),
+      var(--coral) calc(100% / 3 * 2) 100%);
+  cursor: pointer;
+}
+.posture-preview-range:focus-visible { outline: 2px solid var(--posture-tone, var(--yellow)); outline-offset: 3px; }
+/* A third-wide thumb centers the mark in the first, middle and last
+   bands while the native input still handles clicks, drag and keys. */
+.posture-preview-range::-webkit-slider-thumb {
+  appearance: none;
+  width: calc(100% / 3);
+  height: var(--posture-mark-size);
+  border: 0;
+  background: transparent url("../assets/brand/logo/blowhorn-icon-on-dark.svg") center / var(--posture-mark-size) no-repeat;
+  filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.55));
+}
+.posture-preview-range::-moz-range-thumb {
+  width: calc(100% / 3);
+  height: var(--posture-mark-size);
+  border: 0;
+  background: transparent url("../assets/brand/logo/blowhorn-icon-on-dark.svg") center / var(--posture-mark-size) no-repeat;
+  filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.55));
+}
+.posture-preview-labels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  color: var(--cream);
+  font-size: clamp(0.75rem, 2.2vw, 0.9rem);
+  font-weight: 600;
+  text-align: center;
+}
+.posture-preview-labels label {
+  padding: var(--space-2) var(--space-1);
+  cursor: pointer;
+}
+.posture-preview-labels label:nth-child(1) { color: var(--teal-bright); }
+.posture-preview-labels label:nth-child(2) { color: var(--yellow); }
+.posture-preview-labels label:nth-child(3) { color: var(--coral); }
+.posture-preview[data-stop="0"] .posture-preview-labels label:nth-child(1),
+.posture-preview[data-stop="1"] .posture-preview-labels label:nth-child(2),
+.posture-preview[data-stop="2"] .posture-preview-labels label:nth-child(3) { box-shadow: inset 0 -3px 0 currentColor; }
+.posture[data-posture-preview-ready] .posture-track { display: none; }
+/* Preview only: the readout name underline (.posture-name strong, toned by
+   --tone) follows the slider thirds, so Weapons tight carries the yellow
+   line its label does instead of the production teal. The preview element
+   exists only in HUGO_PREVIEW builds, so production tones are unchanged. */
+.posture:has(.posture-preview) .posture-readout[data-stop="cautious"] { --tone: var(--teal-bright); }
+.posture:has(.posture-preview) .posture-readout[data-stop="standard"] { --tone: var(--yellow); }
+.posture:has(.posture-preview) .posture-readout[data-stop="brisk"] { --tone: var(--coral); }
+@media (prefers-reduced-motion: no-preference) {
+  /* Each readout is its own element toggled by display, so this animation
+     restarts on every stop change. Keep it long and deep enough to read as
+     a slide-and-fade rather than a flicker. */
+  .posture:has(.posture-preview) .posture-readout { animation: posture-readout-in 420ms ease-out; }
+  .posture-preview-labels label { transition: box-shadow 300ms ease-out; }
+}
+@keyframes posture-readout-in { from { opacity: 0; transform: translateY(12px); } }

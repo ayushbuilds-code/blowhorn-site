@@ -117,9 +117,8 @@ class Step:
 def rust_steps() -> list[Step]:
     """The Rust engine's own gates, as the product's make targets name them.
 
-    `make engine-playwright-imports` is the Playwright import boundary the product's own CI runs
-    in its rust job (cargo xtask playwright-imports); this file names the target, never the
-    script behind it, so the gate cannot drift from the product again.
+    The Playwright import boundary (`make engine-playwright-imports`) guarded the Python engine's
+    imports and went away with it, so the product's own rust job runs only the test suite now.
     `make cli-rust-tests CONTRACT_ENGINES=rust` is the Rust engine tests in the product
     checkout, matching the product's own ci.yml: the contract suite runs against the Rust
     engine only. CONTRACT_ENGINES=rust is passed explicitly so a product commit from before
@@ -127,7 +126,6 @@ def rust_steps() -> list[Step]:
     Live Google Chrome tests in that suite skip when Chrome is not installed.
     """
     return [
-        Step("playwright import boundary", ("make", "engine-playwright-imports"), timeout_s=900),
         Step("test suite", ("make", "cli-rust-tests", "CONTRACT_ENGINES=rust"), timeout_s=3300, counts="cargo"),
     ]
 

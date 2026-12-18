@@ -5,19 +5,19 @@
 {{ define "main" }}
     {{- $counts := partial "platform-counts.html" . -}}
     {{- $rows := slice -}}
-    {{- range site.Data.integrations.platforms }}{{ $rows = $rows | append (partial "integration-row.html" .) }}{{ end -}}
+    {{- range hugo.Data.integrations.platforms }}{{ $rows = $rows | append (partial "integration-row.html" .) }}{{ end -}}
     {{- $byId := dict -}}
     {{- range $rows }}{{ $byId = merge $byId (dict .id .) }}{{ end -}}
-    {{- $cats := site.Data.integrations.categories -}}
+    {{- $cats := hugo.Data.integrations.categories -}}
     {{- $actions := partial "action-index.html" $rows -}}
     <main id="main" class="page integrations-page">
       <div class="wrap">
-        {{- $rally := index (where site.Data.integrations.categories "id" "rally") 0 -}}
+        {{- $rally := index (where hugo.Data.integrations.categories "id" "rally") 0 -}}
         <header class="page-head">
           <p class="label">Integrations</p>
           <h1 id="integrations-title" class="display">Every platform on the map</h1>
           <p class="body-lg muted"><span data-count-activities>{{ $counts.activities }}</span> actions across more platforms than any screen can show. Blowhorn posts as you through your own browser or a platform API. {{ $rally.summary }}</p>
-          {{- with site.Data.integrations.matrix }}
+          {{- with hugo.Data.integrations.matrix }}
           <p class="integrations-matrix-link"><a class="button button-secondary" href="{{ (strings.TrimPrefix "/" .path) | relURL }}" data-matrix-link>{{ .cta }}</a></p>
           {{- end }}
         </header>
@@ -82,7 +82,7 @@
         </section>
         {{- end }}
         </div>
-        {{- with site.Data.integrations.assistants }}
+        {{- with hugo.Data.integrations.assistants }}
         <section class="section" aria-labelledby="cat-{{ .id }}">
           <div class="section-head">
             <h2 id="cat-{{ .id }}" class="h2">{{ .name }}</h2>

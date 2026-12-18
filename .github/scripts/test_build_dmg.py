@@ -460,23 +460,25 @@ class PublicLogAuditTest(unittest.TestCase):
             self.assertLess(select, names.index(later))
         self.assertRegex(steps[select]["env"]["XCODE_APP"], r"^/Applications/Xcode_\d+\.\d+(\.\d+)?\.app$")
 
-    def test_the_product_venv_for_the_onboarding_walk_is_built_before_the_build_and_holds_the_engine_requirements(self):
-        # Oracle: run 47305856423. The signed, notarized DMG passed every gate except the onboarding walk,
-        # whose chrome-profile step imports the engine package through <product>/venv/bin/python; the hosted
-        # image's Python has no PyYAML ("No module named 'yaml'").
-        action = yaml.safe_load((ROOT / ".github" / "actions" / "build-dmg-mac" / "action.yml").read_text())
-        steps = action["runs"]["steps"]
-        names = [step.get("name") for step in steps]
-        venv = names.index("Create the product venv for the onboarding walk")
-        self.assertLess(names.index("Set up Python 3.14"), venv)
-        self.assertLess(venv, names.index("Import the temporary signing keychain"))
-        self.assertLess(venv, names.index("Build, sign, notarize and verify (output withheld)"))
-        run = steps[venv]["run"]
-        self.assertIn("python3 -m venv venv", run)
-        self.assertIn("venv/bin/python -m pip install", run)
-        # Oracle: run 47340779494 (onboarding walk: "No module named 'jsonschema'"); requirements-dev.txt includes requirements.txt.
-        self.assertIn("-r engine/requirements-dev.txt", run)
-        self.assertNotIn("secrets.", run)
+    def test_no_workflow_installs_the_deleted_python_engine_requirements(self):
+        # Oracle: run 49227771904. The product deleted its Python engine with engine/requirements-dev.txt,
+        # and the signed build failed in two minutes at "Could not open requirements file". Nothing in the
+        # product reads <product>/venv any more, so no workflow or action builds one or installs product
+        # Python requirements. Covers the build-dmg-mac action, verify-dmg.yml and product-ci.yml's rust job.
+        files = sorted((ROOT / ".github" / "workflows").glob("*.yml")) + sorted((ROOT / ".github" / "actions").glob("*/action.yml"))
+        self.assertIn(ROOT / ".github" / "actions" / "build-dmg-mac" / "action.yml", files)
+        for path in files:
+            parsed = yaml.safe_load(path.read_text())
+            if "runs" in parsed:
+                steps = parsed["runs"]["steps"]
+            else:
+                steps = [step for job in parsed["jobs"].values() for step in job.get("steps", [])]
+            for step in steps:
+                run = str(step.get("run", ""))
+                with self.subTest(file=path.name, step=step.get("name")):
+                    self.assertNotIn("requirements-dev.txt", run)
+                    self.assertNotIn("-m venv", run)
+                    self.assertNotIn("BLOWHORN_PARITY_PYTHON", step.get("env") or {})
 
     def test_the_xcode_select_step_exports_developer_dir_or_refuses_by_name(self):
         action = yaml.safe_load((ROOT / ".github" / "actions" / "build-dmg-mac" / "action.yml").read_text())
@@ -1274,6 +1276,14 @@ class VerifyDmgWorkflowTest(unittest.TestCase):
         self.assertEqual(uploads[0]["if"], "failure()")
         self.assertEqual(uploads[0]["with"]["path"], "${{ runner.temp }}/build-dmg-encrypted/*.age")
         self.assertEqual(uploads[0]["with"]["name"].replace("${{ github.run_attempt }}", "2"), encrypted_log.BUILD_DMG.artifact("adhoc", "2"))
+
+    def test_the_checkout_build_is_a_plain_build_not_the_release_fresh_check(self):
+        # Oracle: run 49240596632. check-host-target-build.mjs --build fails whenever a crate
+        # compiles, since a release runs it after the engine build; this job builds no engine first.
+        run = next(step["run"] for step in self.workflow["jobs"]["verify"]["steps"] if step.get("name") == "Build the checkout's Rust binaries the verify launches against")
+        self.assertIn("-- tools/bin/xtask.sh build-engine --checkout", run)
+        self.assertNotIn("check-host-target-build", run)
+        self.assertNotIn("--host-target", run)
 
     def test_the_verify_runs_privately_and_prints_only_focus_and_timing_lines(self):
         run = next(step["run"] for step in self.workflow["jobs"]["verify"]["steps"] if step.get("name") == "Verify the DMG (output withheld)")

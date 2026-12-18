@@ -1,0 +1,159 @@
+{{- /* Visual examples for the Voices FAQs. All choices are native radio
+  controls, so the examples work without JavaScript. */ -}}
+{{- $linkedin := dict "name" "LinkedIn" "file" "linkedin-in-bug.png" -}}
+{{- $x := dict "name" "X" "file" "x-logo-black.png" -}}
+{{- $bluesky := dict "name" "Bluesky" "file" "bluesky-butterfly-blue.svg" -}}
+{{- if eq . "voice-identity" }}
+<figure class="voice-faq-visual">
+  <div class="voice-identity">Your identity</div>
+  <div class="voice-connector" aria-hidden="true"></div>
+  <ul class="voice-branches">
+    {{- range slice $linkedin $x $bluesky }}
+    <li>
+      <span class="logo-tile"><img src="{{ printf "assets/platforms/%s" .file | relURL }}" alt="" width="28" height="28"></span>
+      <span>{{ .name }}</span>
+    </li>
+    {{- end }}
+  </ul>
+  <figcaption class="voice-result">
+    <strong>1 voice</strong>
+    <span>One identity across three platforms</span>
+  </figcaption>
+</figure>
+
+{{- else if eq . "voice-count" }}
+<fieldset class="voice-faq-visual voice-demo">
+  <legend>Explore publishing scenarios</legend>
+  {{- $scenarios := slice
+    (dict "label" "Solo creator" "names" (slice "You") "note" "Your own publishing identity.")
+    (dict "label" "Personal + brand" "names" (slice "You" "Company") "note" "Two names readers see.")
+    (dict "label" "Brand + product" "names" (slice "You" "Company" "Showcase Page") "note" "Each Showcase Page adds a voice.")
+    (dict "label" "Community manager" "names" (slice "You" "Company") "destinations" (slice "LinkedIn Group" "Subreddit"))
+  }}
+  {{- range $i, $scenario := $scenarios }}
+  {{- $count := len .names }}
+  {{- $result := printf "voice-demo-result-%d" $i }}
+  <input class="visually-hidden" type="radio" name="voice-demo" id="voice-demo-{{ $i }}" aria-controls="{{ $result }}"{{ if eq $i 0 }} checked{{ end }}>
+  <label for="voice-demo-{{ $i }}">{{ .label }}<span class="visually-hidden">, {{ $count }} {{ cond (eq $count 1) "voice" "voices" }}</span></label>
+  <div class="voice-demo-panel" id="{{ $result }}">
+    <div class="voice-demo-diagram">
+      <ul class="{{ if .destinations }}voice-branches voice-branches-up voice-destination-sources{{ else }}voice-nodes{{ end }}">
+        {{- range .names }}
+        <li>
+          <div class="voice-node">
+            <span class="voice-avatar" aria-hidden="true">{{ substr . 0 1 }}</span>
+            <strong>{{ . }}</strong>
+          </div>
+        </li>
+        {{- end }}
+      </ul>
+      {{- with .destinations }}
+      <div class="voice-connector" aria-hidden="true"></div>
+      <div class="voice-destinations">
+        <span class="caption">Posting destinations</span>
+        <ul class="voice-nodes">
+          {{- range . }}
+          <li class="voice-destination">{{ . }}</li>
+          {{- end }}
+        </ul>
+        <strong class="caption">0 additional voices</strong>
+      </div>
+      {{- end }}
+    </div>
+    <div class="voice-demo-total">
+      <strong class="h2">{{ $count }} {{ cond (eq $count 1) "voice" "voices" }}</strong>
+      {{- with .note }}<span class="caption">{{ . }}</span>{{ end }}
+    </div>
+  </div>
+  {{- end }}
+</fieldset>
+
+{{- else if eq . "platform-or-voice" }}
+<fieldset class="voice-faq-visual voice-scenarios">
+  <legend>What are you adding?</legend>
+  {{- $cases := slice
+    (dict "label" "Another platform" "identities" (slice (dict "name" "You" "platforms" (slice $linkedin $x))) "note" "Same name, one additional platform.")
+    (dict "label" "Another publishing identity" "identities" (slice (dict "name" "You" "platforms" (slice $linkedin)) (dict "name" "Company" "platforms" (slice $linkedin))) "note" "Two names readers see.")
+    (dict "label" "A second account on the same platform" "identities" (slice (dict "name" "Account 1" "platforms" (slice $x)) (dict "name" "Account 2" "platforms" (slice $x))) "note" "Two accounts on one platform.")
+  }}
+  {{- range $i, $case := $cases }}
+  {{- $count := len .identities }}
+  <div class="voice-scenario">
+    <input type="radio" name="voice-platform" id="voice-platform-{{ $i }}" aria-controls="voice-platform-result-{{ $i }}"{{ if eq $i 0 }} checked{{ end }}>
+    <label for="voice-platform-{{ $i }}">{{ .label }}<span class="visually-hidden">, {{ $count }} {{ cond (eq $count 1) "voice" "voices" }}</span></label>
+    <div class="voice-scenario-result" id="voice-platform-result-{{ $i }}">
+      <ul class="voice-nodes">
+        {{- range .identities }}
+        <li class="voice-node">
+          <strong>{{ .name }}</strong>
+          <span class="voice-logo-row">
+            {{- range .platforms }}
+            <span class="logo-tile"><img src="{{ printf "assets/platforms/%s" .file | relURL }}" alt="{{ .name }}" width="28" height="28"></span>
+            {{- end }}
+          </span>
+        </li>
+        {{- end }}
+      </ul>
+      <div class="voice-result">
+        <strong>{{ $count }} {{ cond (eq $count 1) "voice" "voices" }}</strong>
+        <span>{{ .note }}</span>
+      </div>
+    </div>
+  </div>
+  {{- end }}
+</fieldset>
+
+{{- else if eq . "linkedin-hierarchy" }}
+<figure class="voice-faq-visual">
+  <div class="voice-linkedin-tree">
+    <div class="voice-identity voice-sign-in">
+      <span class="logo-tile"><img src="{{ printf "assets/platforms/%s" $linkedin.file | relURL }}" alt="" width="28" height="28"></span>
+      One LinkedIn sign-in
+    </div>
+    <ul class="voice-hierarchy">
+      <li><span>Personal profile</span><strong>1 voice</strong></li>
+      <li><span>Company Page</span><strong>1 voice</strong></li>
+      <li><span>Showcase Page</span><strong>1 voice</strong></li>
+      <li class="voice-hierarchy-destination"><span>LinkedIn Group <small class="caption">Posting destination</small></span><strong>0 voices</strong></li>
+    </ul>
+  </div>
+  <figcaption class="voice-result">
+    <strong>3 voices</strong>
+    <span>All through one LinkedIn sign-in</span>
+  </figcaption>
+</figure>
+
+{{- else if eq . "shared-brand" }}
+<fieldset class="voice-faq-visual voice-scenarios">
+  <legend>How does your team publish?</legend>
+  {{- $team := slice (dict "name" "You" "initial" "Y") (dict "name" "Member A" "initial" "A") (dict "name" "Member B" "initial" "B") }}
+  {{- range $i, $choice := slice "Everyone publishes as the brand" "Everyone also publishes as themselves" }}
+  <div class="voice-scenario">
+    <input type="radio" name="voice-team" id="voice-team-{{ $i }}" aria-controls="voice-team-result-{{ $i }}"{{ if eq $i 0 }} checked{{ end }}>
+    <label for="voice-team-{{ $i }}">{{ $choice }}<span class="visually-hidden">, {{ if eq $i 0 }}1 voice{{ else }}4 voices{{ end }}</span></label>
+    <div class="voice-scenario-result" id="voice-team-result-{{ $i }}">
+      <ul class="voice-branches voice-branches-up voice-team-branches">
+        {{- range $team }}
+        <li>
+          <span class="voice-avatar" aria-hidden="true">{{ .initial }}</span>
+          <span>{{ .name }}</span>
+          {{- if eq $i 1 }}<strong class="caption">1 voice</strong>{{ end }}
+        </li>
+        {{- end }}
+      </ul>
+      <div class="voice-connector" aria-hidden="true"></div>
+      <div class="voice-identity">Shared brand {{ if eq $i 1 }}<span class="caption">- 1 voice</span>{{ end }}</div>
+      <div class="voice-result">
+        {{- if eq $i 0 }}
+        <strong>1 voice</strong>
+        <span>Three teammates, one brand name.</span>
+        {{- else }}
+        <strong>4 voices</strong>
+        <span>Three individual voices and one shared brand.</span>
+        {{- end }}
+      </div>
+    </div>
+  </div>
+  {{- end }}
+</fieldset>
+{{- end -}}

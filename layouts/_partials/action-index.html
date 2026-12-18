@@ -13,7 +13,7 @@
   {{- end -}}
 {{- end -}}
 {{- $out := slice -}}
-{{- range site.Data.actions.actions }}
+{{- range hugo.Data.actions.actions }}
   {{- $plats := $bucket.Get .id -}}
   {{- if $plats -}}
     {{- $out = $out | append (dict "id" .id "name" .name "description" .description "slug" (printf "action-%s" .id) "platforms" $plats) -}}

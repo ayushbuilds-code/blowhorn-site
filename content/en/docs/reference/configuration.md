@@ -78,7 +78,6 @@ environment variables.
 | `defaults.risk_profile` | `BLOWHORN_RISK_PROFILE` | `standard` | `cautious`, `standard` or `brisk`: pace, pointer movement, caps, spacing, quiet hours, outreach and how much runs at once in one choice (see below) |
 | `defaults.risk_profile_by_platform` | none | none | A preset per platform, for example `x: cautious` |
 | `defaults.risk_profiles` | none | none | A preset per profile: a name, or a map with `default` and platform keys |
-| `defaults.approval.mode` | `BLOWHORN_APPROVAL_MODE` | `off` | `off`, `agent` or `all`: who must approve before work publishes. `agent` and `all` need a plan that includes approval before publishing, and run as `off` until it does (see below) |
 | `defaults.caps` | none | none | Your own daily caps per platform and action, under the built-in ceilings (see below) |
 | `defaults.quiet_hours` | `BLOWHORN_QUIET_HOURS` | none | Hours when the scheduler claims nothing, written `HH:MM-HH:MM` like `22:00-07:00` (the window may wrap midnight). A due activity inside it is held, not failed, and runs when the window ends. A profile's own Quiet Hours setting wins for its activities |
 | `defaults.quiet_hours_tz` | `BLOWHORN_QUIET_HOURS_TZ` | this computer's zone | The IANA time zone `defaults.quiet_hours` is read in, like `America/New_York`, spelled exactly as the time-zone database spells it: `america/new_york` is refused on every computer. A profile's own Quiet Hours Time Zone setting wins for its activities. Unset, the window is read in this computer's zone: `TZ` (surrounding whitespace and a leading `:` removed), then the zone `/etc/localtime` links to. A candidate is kept when the database lists that exact name, or exactly one name that matches it in any case, and the label is the database's spelling (`TZ=america/new_york` is `America/New_York`). When neither names a zone, the label is the current offset, `local time (ABBR)` |
@@ -87,6 +86,7 @@ environment variables.
 | `defaults.typing_allow_mistakes`, `defaults.typing_mistake_rate_pct`, `defaults.typing_max_mistakes_per_entry`, `defaults.typing_mistake_min_text_length`, `defaults.typing_mistake_delay_min_ms`, `defaults.typing_mistake_delay_max_ms`, `defaults.typing_mistake_pause_min_ms`, `defaults.typing_mistake_pause_max_ms` | `BLOWHORN_TYPING_ALLOW_MISTAKES`, `BLOWHORN_TYPING_MISTAKE_RATE_PCT`, `BLOWHORN_TYPING_MAX_MISTAKES_PER_ENTRY`, `BLOWHORN_TYPING_MISTAKE_MIN_TEXT_LENGTH`, `BLOWHORN_TYPING_MISTAKE_DELAY_MIN_MS`, `BLOWHORN_TYPING_MISTAKE_DELAY_MAX_MS`, `BLOWHORN_TYPING_MISTAKE_PAUSE_MIN_MS`, `BLOWHORN_TYPING_MISTAKE_PAUSE_MAX_MS` | on, 3, 4, 20, 55, 170, 80, 350 | Whether a typed entry may include a wrong key that is then corrected, how often, and the pauses around the correction. Playwright only, never on sign-in (see below) |
 | `defaults.pointer_click_hold_min_ms`, `defaults.pointer_click_hold_max_ms`, `defaults.pointer_key_dwell_min_ms`, `defaults.pointer_key_dwell_max_ms`, `defaults.pointer_hover_pause_min_ms`, `defaults.pointer_hover_pause_max_ms` | `BLOWHORN_POINTER_CLICK_HOLD_MIN_MS`, `BLOWHORN_POINTER_CLICK_HOLD_MAX_MS`, `BLOWHORN_POINTER_KEY_DWELL_MIN_MS`, `BLOWHORN_POINTER_KEY_DWELL_MAX_MS`, `BLOWHORN_POINTER_HOVER_PAUSE_MIN_MS`, `BLOWHORN_POINTER_HOVER_PAUSE_MAX_MS` | 40, 140, 25, 90, 50, 250 | How long a click stays held, how long a key stays pressed, and the pause after the pointer arrives before a click, all in milliseconds (see below) |
 | `defaults.humanisation_mode` | `BLOWHORN_HUMANISATION_MODE` | `v1` | How typing, the pointer and scrolling are paced from the dials above: `v1` as Blowhorn has always paced them, or `v2`, shaped more like a person's, with anything a person could not do refused (see below) |
+| `defaults.reddit_reading` | `BLOWHORN_REDDIT_READING` | off | Whether Blowhorn reads Reddit: `find --platform reddit` and `watch --platform reddit`, and Reddit inside `--platform all`. Off, a Reddit search or watch is refused, `find --platform all` leaves Reddit out, and `watch --platform all` searches the rest and says Reddit was not searched. In the app, it is **Reddit reading** in Settings, Advanced. See [Find posts on Reddit](/docs/how-to/grow/find-on-reddit/) |
 | `defaults.logs.directory` | `BLOWHORN_LOG_DIR` | `data/logs/` in the checkout | Where daily logs go |
 | `defaults.logs.retention_days` | `BLOWHORN_LOG_RETENTION_DAYS` | 30 | Days of daily logs kept; 0 keeps all |
 | `defaults.diagnostics.enabled` | `BLOWHORN_DIAGNOSTICS_ENABLED` | on | Queue and send anonymous failure reports (see [Failure reports](/docs/explanation/your-data/#failure-reports)); off means nothing is queued or sent, and the Send failure reports switch in Posture is the same choice. Only an on word (`1`, `true`, `yes`, `y` or `on`, in any case) turns them on; anything else written there (`false`, `0`, an empty value) turns them off |
@@ -276,71 +276,53 @@ How long a click stays held (`defaults.pointer_click_hold_min_ms` to `defaults.p
 
 Nothing is typed or pressed, that item of work fails, and nothing is retried. `v2` applies to runs the Rust engine drives; leave it at `v1` unless you mean to try it.
 
-## Approval mode
+## Approval before publishing
 
-Approval before publishing is a Team plan feature. `agent` and `all` hold
-only while your organization's plan includes it; no plan includes it yet,
-so today every run resolves the mode to `off`, whatever
-`defaults.approval.mode` or `BLOWHORN_APPROVAL_MODE` says. The value you
-set is kept, and `blowhorn config show` reports the option with
-`effective: off` and `source: entitlement`, so you can see why it is not
-in force. A word that is no mode is still refused by name. Everything
-below describes `agent` and `all` as they behave on a plan that includes
-the feature. Activities that already wait for approval (stored
-unapproved earlier, or queued unapproved by your Blowhorn account) still
-wait, and `blowhorn content approve` still approves them.
+Approval before publishing is a Team plan feature. No plan includes it
+yet, so today nothing is held: whoever writes a content activity sets its
+`Approved?`, and an action that publishes without an activity publishes
+as run.
 
-`defaults.approval.mode` decides whose writing is enough to publish.
-`off` - the built-in - is the behaviour Blowhorn has always had: whoever
-writes a content activity sets its `Approved?`, and actions that publish
-without an activity (`post --amplify`, `post --message`, `follow`, an
-invitation, a connection request, an acceptance, an ad-hoc `comment`, a
-confirmed `slack send`) publish as run.
+There is no setting for it. On a plan that includes it, one thing decides
+whether a post waits: whether the signed-in account holds the **Decide
+Content Item Approvals** permission in your organization. Who or what
+runs the command makes no difference. A person at a terminal, the app, a
+script, a scheduled run and an AI app are all held to the permission of
+the account they are signed in to.
 
-`agent` keeps that for a person, but holds an agent's work: a caller marked
-with `BLOWHORN_ACTOR=agent`, a scheduler run, or any run with no terminal
-attached has its activities stored unapproved whatever the payload asked,
-and its ad-hoc actions are refused with a sentence pointing at the queue.
-`all` holds every activity and every ad-hoc action, whoever wrote it. You
-at a terminal, or in the app, count as a person for writing activities;
-under `all` the app's own writes wait too, and approval is the separate act
-either way.
+With the permission, everything works as it does without the feature.
+Without it:
 
-A schedule job that would publish on its own - a `follow`, an invitation, a
-connection request, an acceptance, a `comment` with a target and a message,
-a `post` with `amplify` - is a standing instruction to publish unapproved.
-Creating one is therefore refused for the same callers: an agent under
-`agent`, anyone under `all`. So is changing what an existing one would
-publish, who it publishes as, where, or when: its command, its params, its
-profile, its platform, or its timing (Run At, Next Run At, Recurrence). A
-job that works the queue is never refused, and a job already scheduled is
-not re-judged when the mode changes: it runs as its creator's standing
-instruction.
+- an activity the account writes is stored unapproved, whatever the
+  payload asked
+- `blowhorn content approve` is refused
+- an action that publishes without an activity (`post --amplify`,
+  `post --message`, `follow`, an invitation, a connection request, an
+  acceptance, an ad-hoc `comment`, a confirmed `slack send`) is refused,
+  with a sentence pointing at the queue
+- a schedule job that would publish on its own (a `follow`, an
+  invitation, a connection request, an acceptance, a `comment` with a
+  target and a message, a `post` with `amplify`) cannot be created, and an
+  existing one cannot have its command, params, profile, platform or
+  timing changed
 
-Approval mode is a guard, not a sandbox. Who counts as an agent is read
-from signals, and the signals are environment variables, set by whoever
-launches the process - so a caller that can set its own environment can
-claim to be a person, and no ordering of those claims prevents that.
+A job that works the queue is never refused. A job already scheduled is
+not judged again: it runs as it was set up. If Blowhorn cannot read your
+permissions, the command stops with exit code 3 and publishes nothing.
 
-The one case precedence does settle is the scheduler: a tick is
-unattended, so a scheduler run counts as an agent whatever
-`BLOWHORN_ACTOR` says. The [MCP server](/docs/reference/mcp-server/) is the same: it
-sets `BLOWHORN_ACTOR=agent` on every command it runs and ignores any
-other value in its environment. `BLOWHORN_ACTOR=human` still lets a
-non-interactive human script count as the person, and is forgeable by
-exactly the caller it lets through. A proof no environment claim gives -
-the app proving itself over a channel only it holds, or a tick proven
-by its parent process - is future work, not this mode.
+Someone who holds the permission approves a waiting activity with
+`blowhorn content approve <activity>`, or with the approve control on the
+app's Content screen. Both set `Approved?` and record who approved and
+when in the activity's `Approved by` column (see
+[Content queue](/docs/reference/content-queue/)).
 
-The door is `blowhorn content approve <activity>`: it sets `Approved?`
-and records who approved and when in the activity's `Approved by` column
-(see [Content queue](/docs/reference/content-queue/)). The app's Content screen is the
-same door: a waiting activity carries an approve control, and the app's
-calls run as you, so the control runs this verb and the record is the
-same. Approving is a person's act, so
-an agent-signalled caller is refused by `content approve` itself, in
-every mode - an agent cannot approve its own work. An unknown mode is
-refused by name before anything runs.
+Earlier versions had a `defaults.approval.mode` setting (`off`, `agent`
+or `all`), a `BLOWHORN_APPROVAL_MODE` variable, and a `BLOWHORN_ACTOR`
+variable that marked a run as a person's or an agent's. Blowhorn reads
+none of them now. A file that still has the setting keeps working,
+`blowhorn config show --json` lists `defaults.approval` under
+`unknown_keys`, and `blowhorn config set defaults.approval.mode` is
+refused.
 
 ## Daily caps
 

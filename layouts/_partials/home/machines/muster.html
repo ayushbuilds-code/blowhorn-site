@@ -9,7 +9,9 @@
 {{- /* Mixed roster in the computer pattern: the four computer chicks take every third slot (marketing/cast/README.md, Unit sizes). */ -}}
 {{- $troops := slice "recruit-chick-macbook" "platoon-private-base" "trench-trooper-base" "recruit-chick-imac" "mouse-marine-salute" "keyboard-warrior-base" "recruit-chick-laptop-lap" "robo-recruit-base" "sleeper-cell-base" "recruit-chick-mac-studio" "drill-instructor-base" "gi-donkey-base" -}}
 {{- $urls := slice -}}
-{{- range $troops }}{{ $urls = $urls | append (printf "assets/brand/cast/%s.webp" . | relURL) }}{{ end -}}
+{{- /* Two oversized originals have smaller copies just for these formation tiles. */ -}}
+{{- $tileArt := dict "robo-recruit-base" "robo-recruit-base-320" "drill-instructor-base" "drill-instructor-base-320" -}}
+{{- range $troops }}{{ $urls = $urls | append (printf "assets/brand/cast/%s.webp" (index $tileArt . | default .) | relURL) }}{{ end -}}
 <div class="machines-panel" data-machines-only="muster">
   <div class="machines-split">
     <div class="machines-card card-dispatch machines-rollcall">
@@ -24,7 +26,7 @@
       <div class="machines-actions">
         <button type="button" class="button button-primary" data-enlist hidden>Enlist a computer</button>
         <span data-machines-static>{{ partial "download-button.html" (dict "kind" "primary") }}</span>
-        <a class="button button-secondary" href="{{ (site.GetPage "/docs/how-to/set-up/first-run-setup").RelPermalink }}">How install works</a>
+        <a class="button button-secondary" href="{{ (site.GetPage "/docs/how-to/set-up/first-muster-setup").RelPermalink }}">How install works</a>
       </div>
     </div>
     <figure class="machines-card card-stamp machines-formation">

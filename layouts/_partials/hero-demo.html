@@ -5,9 +5,9 @@
   ([data-hero-media-only]). Destinations with posts:true come from
   data/integrations.json; name and logo come from hugo.Data.platforms.
   Always labelled as a demo with example data. */ -}}
-{{- $demo := site.Data.hero_demo -}}
+{{- $demo := hugo.Data.hero_demo -}}
 {{- $dest := slice -}}
-{{- range site.Data.integrations.platforms -}}
+{{- range hugo.Data.integrations.platforms -}}
   {{- if and (eq .status "supported") .posts }}{{ $dest = $dest | append (partial "integration-row.html" .) }}{{ end -}}
 {{- end -}}
 {{- $rot := partial "hero-rotation.html" . -}}

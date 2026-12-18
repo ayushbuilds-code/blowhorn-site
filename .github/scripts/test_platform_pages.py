@@ -11,15 +11,14 @@ break the generated page or the script and check that the failure is caught.
 
 import json
 import shutil
-import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
 import check_platform_pages as check
+from pinned_hugo import hugo_binary, run_hugo
 
 ROOT = Path(__file__).resolve().parents[2]
-HUGO = ROOT / "node_modules" / ".bin" / "hugo"
 PAGE = "content/en/preview-platform-x.md"
 CAST = "static/assets/brand/cast"
 ROUTE = "/preview/platforms/x/"
@@ -33,10 +32,6 @@ SOURCES = (
     "content/en/docs/how-to/publish/amplify-a-post.md",
     "content/en/docs/reference/use-the-desktop-app.md",
 )
-
-
-def hugo_binary():
-    return str(HUGO) if HUGO.is_file() else shutil.which("hugo")
 
 
 class Fixture:
@@ -321,7 +316,10 @@ class RawBuildTest(unittest.TestCase):
     def build_with(self, mutate):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        site = Path(tmp.name) / "site"
+        # resolve(): macOS's temp folder sits under /var, a link to /private/var. Hugo's
+        # node permissions allow reads below the project only, and postcss-load-config
+        # resolving through the link reads /var itself, which they refuse.
+        site = Path(tmp.name).resolve() / "site"
         site.mkdir()
         for name in ("hugo.toml", "go.mod", "go.sum", "package.json", "postcss.config.js"):
             shutil.copy(ROOT / name, site / name)
@@ -330,15 +328,17 @@ class RawBuildTest(unittest.TestCase):
         for name in ("config", "content", "data", "layouts", "assets", "api"):
             shutil.copytree(ROOT / name, site / name)
         (site / "node_modules").symlink_to(ROOT / "node_modules", target_is_directory=True)
+        # The link resolves outside the fixture, and Hugo's js.Build only imports
+        # files below the project or in security.node.permissions.allowRead.
+        with (site / "hugo.toml").open("a", encoding="utf-8") as config:
+            config.write("\n[security.node.permissions]\n"
+                         f"  allowRead = ['.', {json.dumps(str(ROOT / 'node_modules'))}]\n")
         path = site / "data/platform_pages.json"
         data = json.loads(path.read_text(encoding="utf-8"))
         mutate(data)
         path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
-        return subprocess.run(
-            [hugo_binary(), "--source", str(site), "--destination", str(site / "public"),
-             "--cleanDestinationDir"],
-            capture_output=True, text=True, check=False,
-        )
+        return run_hugo(["--source", str(site), "--destination", str(site / "public"),
+                         "--cleanDestinationDir"])
 
     @unittest.skipUnless(hugo_binary(), "needs hugo")
     def test_an_action_scene_without_a_join_fails_the_build(self):
@@ -359,11 +359,8 @@ class BuiltTest(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
         cls.build = Path(cls.tmp.name) / "public"
-        run = subprocess.run(
-            [hugo_binary(), "--source", str(ROOT), "--destination", str(cls.build),
-             "--cleanDestinationDir", "--minify", "--quiet"],
-            capture_output=True, text=True, check=False,
-        )
+        run = run_hugo(["--source", str(ROOT), "--destination", str(cls.build),
+                        "--cleanDestinationDir", "--minify", "--quiet"])
         if run.returncode != 0:
             raise RuntimeError(f"hugo failed: {run.stderr}")
 

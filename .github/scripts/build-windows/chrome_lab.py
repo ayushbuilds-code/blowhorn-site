@@ -36,13 +36,16 @@ import tempfile
 import time
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import smoke  # noqa: E402  (its process query and panic filter)
+
 CHROME = Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "Google" / "Chrome" / "Application" / "chrome.exe"
 HOST_KEY = r"HKCU\Software\Google\Chrome\NativeMessagingHosts\com.blowhorn.chrome_extension"
 HOST_PROGRAM = "blowhorn-host.exe"
 SERVICE_TASK = "ai.blowhorn.service"
 TIMEOUT = 300
 HOST_WAIT_S = 45
-# Chrome writes a new profile's `Local State` a few seconds after it starts.
+# Chrome writes a new profile's `Local State` a few seconds after it starts, and lists the profile in it later still.
 LOCAL_STATE_WAIT_S = 60
 # The one Blowhorn profile the stand-in Cloud answers: made-up ids, no account behind them.
 ORGANIZATION = "11111111-1111-4111-8111-111111111111"
@@ -225,6 +228,29 @@ def engine_json(engine, words, env):
         return None
 
 
+def record(line):
+    """Print one line about the install or the uninstall and keep it for the run's artifact on failure. The installer and
+    the uninstaller write no log of their own, so this is the record of them: exit codes, process names and yes or no."""
+    print(f"lab: {line}", flush=True)
+    folder = os.environ.get("LAB_LOG_DIR")
+    if folder:
+        Path(folder).mkdir(parents=True, exist_ok=True)
+        with open(Path(folder) / "install-record.txt", "a", encoding="utf-8") as log:
+            log.write(line + "\n")
+
+
+def exit_code(done):
+    return "no result" if done is None else f"{done.returncode & 0xFFFFFFFF:#x}"
+
+
+def profile_listed(local_state):
+    """Whether Chrome has written its Default profile into `Local State`'s list yet."""
+    try:
+        return "Default" in json.loads(local_state.read_text(encoding="utf-8"))["profile"]["info_cache"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+
+
 def chrome_status(engine, env):
     """(installed, has a version, running, profile list read) from `chrome status --json`, all False when unreadable."""
     status = engine_json(engine, ["chrome", "status"], env) or {}
@@ -240,8 +266,8 @@ def chrome_status(engine, env):
 def chrome_commands(engine, profile, root, pipe):
     """The engine's Chrome commands against the lab's running Chrome (see the module's docstring)."""
     deadline = time.monotonic() + LOCAL_STATE_WAIT_S
-    while time.monotonic() < deadline and not (profile / "Local State").is_file():
-        time.sleep(2)
+    while time.monotonic() < deadline and not profile_listed(profile / "Local State"):
+        time.sleep(1)
     cloud = ProfilesCloud()
     env = dict(
         os.environ,
@@ -296,12 +322,12 @@ def main(installer):
     if installed is None or installed.returncode != 0:
         # The installer very rarely exits at once with an access violation (0xC0000005); say so, wait out any leftover
         # installer process, and try the folder once more so a flake does not hide what the rest of the lab shows.
-        first = "no result" if installed is None else f"{installed.returncode & 0xFFFFFFFF:#x}"
-        print(f"lab: install attempt 1 failed (exit {first}); trying again", flush=True)
+        record(f"install attempt 1 failed (exit {exit_code(installed)}); trying again")
         time.sleep(10)
         shutil.rmtree(app, ignore_errors=True)
         app.mkdir()
         installed = run([installer, "/S", f"/D={app}"])
+    record(f"install exit {exit_code(installed)}")
     ok &= say("install", installed is not None and installed.returncode == 0, "no result" if installed is None else f"exit {installed.returncode}")
     engine = app / "resources" / "engine" / "bin" / "blowhorn.exe"
     extension = app / "resources" / "engine" / "extension"
@@ -314,9 +340,6 @@ def main(installer):
     probe = run([str(engine), "schedule", "status", "--json"], env={**os.environ, "USERPROFILE": str(root), "HOME": str(root)})
     if probe is not None:
         print(f"lab: schedule status exit {probe.returncode & 0xFFFFFFFF:#x}", flush=True)
-        sys.path.insert(0, str(Path(__file__).parent))
-        import smoke
-
         found = smoke.panic_lines(probe.stderr)
         if found:
             print(f"lab: schedule status panic: {found[0]} {found[1]}".rstrip(), flush=True)
@@ -409,7 +432,12 @@ def main(installer):
             pipe.stop()
         uninstaller = next(iter(sorted(app.glob("Uninstall*.exe"))), None)
         if uninstaller:
-            run([str(uninstaller), "/S", f"_?={app}"])
+            record(f"processes running from the install folder before uninstall: {smoke.running_from(app)}")
+            record(f"processes named blowhorn* before uninstall: {smoke.running_named_like_the_app()}")
+            removed = run([str(uninstaller), "/S", f"_?={app}"])
+            record(f"uninstall exit {exit_code(removed)}")
+            record(f"processes running from the install folder after uninstall: {smoke.running_from(app)}")
+            record(f"processes named blowhorn* after uninstall: {smoke.running_named_like_the_app()}")
             # What the app and the explicit registration left for the uninstaller to remove.
             key_left = run(["reg", "query", HOST_KEY, "/ve"])
             ok &= say("uninstall removed the native host registration", not (key_left and key_left.returncode == 0))

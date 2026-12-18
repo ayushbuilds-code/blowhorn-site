@@ -9,7 +9,7 @@
 {{- $id := . -}}
 {{- $resolved := partial "action-resolve.html" (dict "id" $id) -}}
 {{- $ex := false -}}
-{{- range site.Data.action_examples.examples -}}
+{{- range hugo.Data.action_examples.examples -}}
   {{- if and (eq .platform $platform) (eq .action $id) }}{{ $ex = . }}{{ end -}}
 {{- end }}
 ### {{ $resolved.name }}

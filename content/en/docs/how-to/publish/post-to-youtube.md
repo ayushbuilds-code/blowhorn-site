@@ -84,7 +84,7 @@ Set `Video URL`, `Title` and `Message Text` (the description). Leave
 private.
 
 ```bash
-blowhorn content upsert --payload '{"Platform":"YouTube","Profile":"your-profile","Title":"Launch day","Message Text":"What we shipped and why it matters.","Video URL":"https://example.com/launch.mp4","Approved?":"yes"}'
+blowhorn content save --payload '{"Platform":"YouTube","Profile":"your-profile","Title":"Launch day","Message Text":"What we shipped and why it matters.","Video URL":"https://example.com/launch.mp4","Approved?":"yes"}'
 ```
 
 Then preview, and publish:
@@ -188,7 +188,7 @@ video's custom thumbnail after the upload answers with a video id. The
 video itself still comes from `Video URL`.
 
 ```bash
-blowhorn content upsert --payload '{"Platform":"YouTube","Profile":"your-profile","Title":"Launch day","Message Text":"What we shipped and why it matters.","Video URL":"https://example.com/launch.mp4","Image URL":"https://example.com/launch-thumb.jpg","Approved?":"yes"}'
+blowhorn content save --payload '{"Platform":"YouTube","Profile":"your-profile","Title":"Launch day","Message Text":"What we shipped and why it matters.","Video URL":"https://example.com/launch.mp4","Image URL":"https://example.com/launch-thumb.jpg","Approved?":"yes"}'
 ```
 
 YouTube Help asks for a JPG, GIF, or PNG under 2 MB for a video
@@ -223,7 +223,7 @@ LinkedIn, X or other activity that sets `Visibility`, `Short` or
 `Community` is refused by name (leave the setting blank).
 
 ```bash
-blowhorn content upsert --payload '{"Platform":"YouTube","Profile":"your-profile","Title":"Launch day","Message Text":"What we shipped and why it matters.","Video URL":"https://example.com/launch.mp4","Visibility":"unlisted","Approved?":"yes"}'
+blowhorn content save --payload '{"Platform":"YouTube","Profile":"your-profile","Title":"Launch day","Message Text":"What we shipped and why it matters.","Video URL":"https://example.com/launch.mp4","Visibility":"unlisted","Approved?":"yes"}'
 ```
 
 Through Google Chrome, the choice is verified on Studio's Visibility
@@ -243,7 +243,7 @@ plan-only `--dry-run` does not download the file, so it does not measure
 length or shape and will not catch a Short that is too long or too wide.
 
 ```bash
-blowhorn content upsert --payload '{"Platform":"YouTube","Profile":"your-profile","Title":"Launch in 30 seconds","Message Text":"A quick look at what shipped.","Video URL":"https://example.com/short.mp4","Short":"yes","Approved?":"yes"}'
+blowhorn content save --payload '{"Platform":"YouTube","Profile":"your-profile","Title":"Launch in 30 seconds","Message Text":"A quick look at what shipped.","Video URL":"https://example.com/short.mp4","Short":"yes","Approved?":"yes"}'
 ```
 
 A blank `Short` means the video is not a Short. Use `yes` or `no`; a JSON
@@ -259,7 +259,7 @@ and `Amplify` blank: any of those, or an `@` tag in the text, is refused
 by name. YouTube states no text length, so Blowhorn does not check one.
 
 ```bash
-blowhorn content upsert --payload '{"Platform":"YouTube","Profile":"your-profile","Message Text":"The launch stream starts at 15:00 CT.","Community":"yes","Approved?":"yes"}'
+blowhorn content save --payload '{"Platform":"YouTube","Profile":"your-profile","Message Text":"The launch stream starts at 15:00 CT.","Community":"yes","Approved?":"yes"}'
 ```
 
 A Posts-tab post runs only in signed-in Chrome. There is no Data API call
@@ -274,15 +274,15 @@ with `&lc=`. A like puts the video's address in `Amplify` and leaves
 `Message Text` blank.
 
 ```bash
-blowhorn content upsert --payload '{"Platform":"YouTube","Profile":"your-profile","Comment on":"https://www.youtube.com/watch?v=VIDEO_ID","Message Text":"The 2:15 mark is the part we would start with.","Approved?":"yes"}'
+blowhorn content save --payload '{"Platform":"YouTube","Profile":"your-profile","Comment on":"https://www.youtube.com/watch?v=VIDEO_ID","Message Text":"The 2:15 mark is the part we would start with.","Approved?":"yes"}'
 ```
 
 ```bash
-blowhorn content upsert --payload '{"Platform":"YouTube","Profile":"your-profile","Comment on":"https://www.youtube.com/watch?v=VIDEO_ID&lc=COMMENT_ID","Message Text":"Agreed; that is the cut we kept.","Approved?":"yes"}'
+blowhorn content save --payload '{"Platform":"YouTube","Profile":"your-profile","Comment on":"https://www.youtube.com/watch?v=VIDEO_ID&lc=COMMENT_ID","Message Text":"Agreed; that is the cut we kept.","Approved?":"yes"}'
 ```
 
 ```bash
-blowhorn content upsert --payload '{"Platform":"YouTube","Profile":"your-profile","Amplify":"https://www.youtube.com/watch?v=VIDEO_ID","Approved?":"yes"}'
+blowhorn content save --payload '{"Platform":"YouTube","Profile":"your-profile","Amplify":"https://www.youtube.com/watch?v=VIDEO_ID","Approved?":"yes"}'
 ```
 
 An `@name` in a comment or reply is refused before anything is typed. A

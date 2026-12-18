@@ -59,4 +59,7 @@
   {{- $k = add $k 1 -}}
   {{- if eq $k (index $runs $run) }}{{ $k = 0 }}{{ $run = add $run 1 }}{{ end -}}
 {{- end -}}
+{{- /* Mark short inline code so CSS can keep it whole on one line; a longer
+  run stays free to wrap (DESIGN.md, "Docs reading"). */ -}}
+{{- $out = replaceRE `<code>([^<]{1,24})</code>` `<code class="code-short">$1</code>` $out -}}
 {{- $out | safeHTML -}}

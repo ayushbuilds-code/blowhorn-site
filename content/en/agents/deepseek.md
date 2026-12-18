@@ -10,7 +10,7 @@
   "wire_body": "Whether DeepSeek sits behind OpenCode, Claude Code with a compatible endpoint, or a harness of your own, the setup is the same: blowhorn on the PATH, a rules block and JSON output. Long context turns a big changelog into a week of rows.",
   "wire_file": "AGENTS.md",
   "wire_lang": "markdown",
-  "wire_code": "## Blowhorn rules\n\n- Always add --json and parse it; never scrape human output\n- One content row per platform per message\n- Writes: blowhorn content upsert --row N --expected-fingerprint <fp>\n- Stop everything: blowhorn schedule pause --all --reason \"<why>\"",
+  "wire_code": "## Blowhorn rules\n\n- Always add --json and parse it; never scrape human output\n- One content row per platform per message\n- Writes: blowhorn content save --activity N --expected-fingerprint <fp>\n- Stop everything: blowhorn schedule pause --all --reason \"<why>\"",
   "extra_file": "",
   "extra_lang": "",
   "extra_code": "",
