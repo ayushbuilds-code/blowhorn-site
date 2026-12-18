@@ -445,3 +445,55 @@ test("published videos: 'Desktop app', 'desktop-app', and the Desktop app tag re
   const bySpace = visibleTitles();
   assert.deepEqual(bySpace, byTag, '"Desktop app" search must match Desktop app tag');
 });
+
+
+test("clicking the video dialog backdrop closes it while inner clicks keep it open", () => {
+  let closeCount = 0;
+  const closeBtn = createMockElement("button", { "data-dialog-close": "" });
+  const dlgVideo = createMockElement("video");
+  dlgVideo.pause = () => {};
+  dlgVideo.load = () => {};
+  const dlgTitle = createMockElement("h2");
+  const dlgNote = createMockElement("p");
+  const dlgYoutube = createMockElement("div");
+
+  const dialog = createMockElement("dialog", { "data-video-dialog": "" });
+  dialog.close = () => {
+    closeCount++;
+  };
+  dialog.querySelector = (sel) => {
+    if (sel === "[data-dialog-video]") return dlgVideo;
+    if (sel === "[data-dialog-title]") return dlgTitle;
+    if (sel === "[data-dialog-note]") return dlgNote;
+    if (sel === "[data-dialog-youtube]") return dlgYoutube;
+    if (sel === "[data-dialog-close]") return closeBtn;
+    return null;
+  };
+
+  const document = {
+    querySelector: (sel) => (sel === "[data-video-dialog]" ? dialog : null),
+    querySelectorAll: () => [],
+  };
+
+  vm.runInNewContext(source, {
+    window: { location: { hash: "", pathname: "/resources/" }, history: { replaceState: () => {} } },
+    document,
+    location: { hash: "", pathname: "/resources/" },
+    history: { replaceState: () => {} },
+    Array,
+    Object,
+    JSON,
+  });
+
+  // Clicking inside the dialog (target !== dialog) must not close it.
+  for (const fn of dialog.listeners.click || []) fn({ target: dlgVideo });
+  assert.equal(closeCount, 0);
+
+  // Clicking the backdrop itself (target === dialog) must close it.
+  for (const fn of dialog.listeners.click || []) fn({ target: dialog });
+  assert.equal(closeCount, 1);
+
+  // Clicking the explicit close button also closes it.
+  closeBtn.click();
+  assert.equal(closeCount, 2);
+});

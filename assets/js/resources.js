@@ -66,8 +66,16 @@
         openPlayer(btn);
       });
     });
-    dialog.querySelector("[data-dialog-close]").addEventListener("click", function () {
-      dialog.close();
+    var closeBtn = dialog.querySelector("[data-dialog-close]");
+    if (closeBtn) {
+      closeBtn.addEventListener("click", function () {
+        dialog.close();
+      });
+    }
+    dialog.addEventListener("click", function (e) {
+      if (e.target === dialog) {
+        dialog.close();
+      }
     });
     dialog.addEventListener("close", function () {
       dlgVideo.pause();
