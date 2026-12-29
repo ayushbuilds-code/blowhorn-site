@@ -52,7 +52,7 @@
           {{ partial "youtube-embed.html" (dict "id" (.youtube_id | default "") "title" (.title | default $.Title) "duration" .duration "poster" .poster) }}
           {{- else if or .mp4 .webm }}
           <div class="vs-frame">
-            <video controls preload="metadata" playsinline{{ with .poster }} poster="{{ . | relURL }}"{{ end }}>
+            <video controls preload="none" playsinline{{ with .poster }} poster="{{ . | relURL }}"{{ end }}>
               {{- with .webm }}<source src="{{ . | relURL }}" type="video/webm">{{ end }}
               {{- with .mp4 }}<source src="{{ . | relURL }}" type="video/mp4">{{ end }}
             </video>
@@ -101,7 +101,17 @@
           </div>
           {{- end }}
           <figure class="versus-art glass">
-            <img src="{{ .src | relURL }}" alt="{{ .alt }}" loading="lazy">
+            {{- $artW := .width | default 0 -}}
+            {{- $artH := .height | default 0 -}}
+            {{- if or (not $artW) (not $artH) -}}
+              {{- $staticPath := printf "static/%s" (strings.TrimPrefix "/" .src) -}}
+              {{- if fileExists $staticPath -}}
+                {{- $cfg := imageConfig $staticPath -}}
+                {{- $artW = $cfg.Width -}}
+                {{- $artH = $cfg.Height -}}
+              {{- end -}}
+            {{- end -}}
+            <img src="{{ .src | relURL }}" alt="{{ .alt }}"{{ if and $artW $artH }} width="{{ $artW }}" height="{{ $artH }}"{{ end }} loading="lazy">
             {{- with .caption }}<figcaption class="muted">{{ . }}</figcaption>{{ end }}
           </figure>
         </section>
