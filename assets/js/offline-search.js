@@ -27,16 +27,98 @@
 
     let searchTimer = null;
     let latestSearch = null;
+    let activeInput = null;
+    let activeIndex = -1;
+    let listboxSeq = 0;
 
-    const dismiss = () => {
+    const containerFor = ($input) => {
+      const $scope = $input && $input.closest ? $input.closest('.td-search') : null;
+      return $scope && $scope.length ? $scope : null;
+    };
+
+    const resultsIn = ($input) => {
+      const $scope = containerFor($input);
+      if ($scope && typeof $scope.find === 'function') {
+        const $scoped = $scope.find('.td-offline-search-results');
+        if ($scoped.length) return $scoped;
+      }
+      return $('.td-offline-search-results');
+    };
+
+    const clearActiveOption = ($input) => {
+      activeIndex = -1;
+      if ($input && typeof $input.removeAttr === 'function') {
+        $input.removeAttr('aria-activedescendant');
+      }
+    };
+
+    const setExpanded = ($input, expanded) => {
+      if ($input && typeof $input.attr === 'function') {
+        $input.attr('aria-expanded', expanded ? 'true' : 'false');
+      }
+    };
+
+    const initA11y = ($input) => {
+      if (typeof $input.attr !== 'function') return;
+      $input.attr({
+        role: 'combobox',
+        'aria-autocomplete': 'list',
+        'aria-haspopup': 'listbox',
+        'aria-expanded': 'false',
+      });
+    };
+
+    initA11y($searchInput);
+
+    const dismiss = ($input = activeInput) => {
       clearTimeout(searchTimer);
       latestSearch = null;
-      $('.td-offline-search-results').remove();
+      clearActiveOption($input || $searchInput);
+      setExpanded($input || $searchInput, false);
+      resultsIn($input).remove();
+      if (!$input || $input === activeInput) activeInput = null;
     };
 
     const showStatus = ($input, message) => {
-      $('.td-offline-search-results').remove();
-      $input.after($('<div>').addClass('td-offline-search-results').text(message));
+      resultsIn($input).remove();
+      clearActiveOption($input);
+      setExpanded($input, true);
+      activeInput = $input;
+      const $box = $('<div>')
+        .addClass('td-offline-search-results')
+        .attr({ role: 'status', 'aria-live': 'polite' })
+        .text(message);
+      $input.after($box);
+    };
+
+    const optionElements = ($input) => {
+      const $box = resultsIn($input);
+      if (!$box.length || typeof $box.find !== 'function') return [];
+      const $opts = $box.find('[role="option"]');
+      return $opts.length ? Array.from($opts) : [];
+    };
+
+    const setActiveOption = ($input, nextIndex) => {
+      const opts = optionElements($input);
+      if (!opts.length) {
+        clearActiveOption($input);
+        return;
+      }
+      const count = opts.length;
+      activeIndex = ((nextIndex % count) + count) % count;
+      opts.forEach((el, idx) => {
+        const selected = idx === activeIndex;
+        el.setAttribute('aria-selected', selected ? 'true' : 'false');
+        el.classList.toggle('is-active', selected);
+        if (selected) {
+          if (typeof $input.attr === 'function' && el.id) {
+            $input.attr('aria-activedescendant', el.id);
+          }
+          if (typeof el.scrollIntoView === 'function') {
+            el.scrollIntoView({ block: 'nearest' });
+          }
+        }
+      });
     };
 
     $searchInput.on('input', (event) => {
@@ -47,11 +129,37 @@
       }, 150);
     });
 
+    $searchInput.on('keydown', (event) => {
+      const $target = $(event.target);
+      const opts = optionElements($target);
+      if (!opts.length) return;
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        setActiveOption($target, activeIndex < 0 ? 0 : activeIndex + 1);
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        setActiveOption($target, activeIndex < 0 ? opts.length - 1 : activeIndex - 1);
+      } else if (event.key === 'Home') {
+        event.preventDefault();
+        setActiveOption($target, 0);
+      } else if (event.key === 'End') {
+        event.preventDefault();
+        setActiveOption($target, opts.length - 1);
+      } else if (event.key === 'Enter' && activeIndex >= 0 && opts[activeIndex]) {
+        const link = opts[activeIndex].querySelector('a[href]');
+        if (link) {
+          event.preventDefault();
+          link.click();
+        }
+      }
+    });
+
     // Dismiss results on Escape or click outside, and focus on '/'.
     $(document).on('keydown', (event) => {
       if (event.key === 'Escape' && ($('.td-offline-search-results').length || latestSearch)) {
-        dismiss();
-        $searchInput.blur();
+        const $current = activeInput || $searchInput;
+        dismiss($current);
+        if (typeof $current.blur === 'function') $current.blur();
         return;
       }
       if (
@@ -91,10 +199,14 @@
 
     let indexRequest = null;
 
-    const ensureIndex = () => {
+    const ensureIndex = ($target = $searchInput) => {
       if (indexRequest) return;
-      indexRequest = Promise.resolve($.ajax($searchInput.data('offline-search-index-json-src')))
+      const src = $target.data('offline-search-index-json-src') || $searchInput.data('offline-search-index-json-src');
+      indexRequest = Promise.resolve($.ajax(src))
         .then((data) => {
+          if (!Array.isArray(data)) {
+            throw new TypeError('Offline search index must be an array');
+          }
           idx = lunr(function () {
             this.ref('ref');
 
@@ -133,7 +245,8 @@
       // Dispose existing results
       //
 
-      $('.td-offline-search-results').remove();
+      resultsIn($targetSearchInput).remove();
+      clearActiveOption($targetSearchInput);
 
       //
       // Search
@@ -141,10 +254,14 @@
 
       const searchQuery = $targetSearchInput.val();
       latestSearch = searchQuery ? $targetSearchInput : null;
-      if (!searchQuery) return;
+      if (!searchQuery) {
+        setExpanded($targetSearchInput, false);
+        activeInput = null;
+        return;
+      }
       if (idx === null) {
         showStatus($targetSearchInput, 'Loading search...');
-        ensureIndex();
+        ensureIndex($targetSearchInput);
         return;
       }
 
@@ -174,7 +291,14 @@
       // Make result html
       //
 
-      const $box = $('<div>').addClass('td-offline-search-results');
+      const listboxId = `td-offline-search-results-${++listboxSeq}`;
+      const $box = $('<div>')
+        .addClass('td-offline-search-results')
+        .attr({ id: listboxId, role: 'listbox', 'aria-label': 'Search results' });
+      if (typeof $targetSearchInput.attr === 'function') {
+        $targetSearchInput.attr({ 'aria-controls': listboxId, 'aria-expanded': 'true' });
+      }
+      activeInput = $targetSearchInput;
 
       const headerText =
         allResults.length > results.length
@@ -190,7 +314,10 @@
             marginBottom: '1em',
           })
           .append(
-            $('<span>').text(headerText).css({ fontWeight: 'bold' })
+            $('<span>')
+              .attr({ role: 'status', 'aria-live': 'polite' })
+              .text(headerText)
+              .css({ fontWeight: 'bold' })
           )
           .append(
             $('<button>')
@@ -199,15 +326,17 @@
               .text('\u00d7')
               .on('click', () => {
                 $targetSearchInput.val('');
-                dismiss();
+                dismiss($targetSearchInput);
               })
           )
       );
 
+      const topOffset = Math.max(
+        0,
+        ($targetSearchInput.offset()?.top || 0) - ($(window).scrollTop() || 0) + 180
+      );
       const $searchResultBody = $('<div>').css({
-        maxHeight: `calc(100vh - ${
-          $targetSearchInput.offset().top - $(window).scrollTop() + 180
-        }px)`,
+        maxHeight: `max(160px, calc(100vh - ${topOffset}px))`,
         overflowY: 'auto',
       });
       $box.append($searchResultBody);
@@ -217,13 +346,19 @@
           $('<p>').text(`No results found for query "${searchQuery}"`)
         );
       } else {
-        results.forEach((r) => {
+        const baseHref = $targetSearchInput.data('offline-search-base-href') || $searchInput.data('offline-search-base-href') || '/';
+        results.forEach((r, idx) => {
           const doc = resultDetails.get(r.ref);
-          const href =
-            $searchInput.data('offline-search-base-href') +
-            r.ref.replace(/^\//, '');
+          if (!doc) return;
+          const href = baseHref + r.ref.replace(/^\//, '');
 
-          const $entry = $('<div>').addClass('mt-4');
+          const $entry = $('<div>')
+            .addClass('mt-4 td-offline-search-result')
+            .attr({
+              id: `${listboxId}-opt-${idx}`,
+              role: 'option',
+              'aria-selected': 'false',
+            });
 
           $entry.append(
             $('<small>').addClass('d-block text-body-secondary').text(r.ref)
@@ -249,11 +384,11 @@
     };
 
     $searchInput.on('focus', (event) => {
-      ensureIndex();
       const $target = $(event.target);
+      ensureIndex($target);
       // Open results stay as they are: rebuilding them here could replace the
       // result being clicked when the window regains focus.
-      if ($target.val() && !$('.td-offline-search-results').length) render($target);
+      if ($target.val() && !resultsIn($target).length) render($target);
     });
   });
 })(jQuery);

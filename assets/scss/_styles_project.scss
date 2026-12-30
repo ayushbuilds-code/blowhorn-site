@@ -544,6 +544,12 @@ div.docs-quadrants {
   color: var(--ink);
 }
 
+.td-offline-search-result.is-active {
+  outline: 2px solid var(--accent, currentColor);
+  outline-offset: 4px;
+  border-radius: var(--radius-md);
+}
+
 // ---------- Docs menu: the section nav below the shell breakpoint ----------
 
 // DESIGN.md, "Docs navigation on narrow screens". The docs shell stacks into

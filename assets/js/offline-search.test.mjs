@@ -5,7 +5,7 @@ import { runInNewContext } from 'node:vm';
 
 const source = readFileSync(new URL('./offline-search.js', import.meta.url), 'utf8');
 
-function harness(value = '') {
+function harness(value = '', opts = {}) {
   let requests = 0;
   let builds = 0;
   let open = false;
@@ -18,32 +18,148 @@ function harness(value = '') {
   const doc = {};
   const win = {};
   const field = {};
-  const chain = { addClass: () => chain, css: () => chain, append: () => chain,
-    text: (message) => { statuses.push(message); return chain; }, attr: () => chain, on: () => chain, remove: () => chain };
+  const inputAttrs = {};
+  let lastBox = null;
+  let clickedHref = null;
+
+  function makeNode(tag) {
+    const node = {
+      tag,
+      attrs: {},
+      classes: new Set(),
+      styles: {},
+      children: [],
+      textContent: '',
+      classList: {
+        toggle(name, force) {
+          if (force) node.classes.add(name);
+          else node.classes.delete(name);
+        },
+      },
+      setAttribute(k, v) {
+        node.attrs[k] = String(v);
+        if (k === 'id') node.id = String(v);
+      },
+      querySelector(sel) {
+        if (sel === 'a[href]') {
+          const anchor = node.children.find((c) => c.tag === '<a>' && c.attrs.href);
+          if (anchor) {
+            return {
+              href: anchor.attrs.href,
+              click() { clickedHref = anchor.attrs.href; },
+            };
+          }
+        }
+        return null;
+      },
+    };
+    const wrapper = {
+      length: 1,
+      0: node,
+      addClass(cls) {
+        String(cls).split(/\s+/).filter(Boolean).forEach((c) => node.classes.add(c));
+        return wrapper;
+      },
+      css(obj) {
+        Object.assign(node.styles, obj);
+        return wrapper;
+      },
+      append(child) {
+        if (child && child[0]) node.children.push(child[0]);
+        return wrapper;
+      },
+      text(message) {
+        node.textContent = message;
+        statuses.push(message);
+        return wrapper;
+      },
+      attr(k, v) {
+        if (typeof k === 'object') Object.entries(k).forEach(([key, val]) => node.setAttribute(key, val));
+        else node.setAttribute(k, v);
+        return wrapper;
+      },
+      on() { return wrapper; },
+      remove() {
+        open = false;
+        lastBox = null;
+        return wrapper;
+      },
+      find(sel) {
+        if (sel === '[role="option"]') {
+          const found = [];
+          const walk = (n) => {
+            if (n.attrs.role === 'option') found.push(n);
+            n.children.forEach(walk);
+          };
+          walk(node);
+          return Object.assign(found, { length: found.length });
+        }
+        return { length: 0 };
+      },
+    };
+    return wrapper;
+  }
+
+  const chain = {
+    length: 0,
+    addClass: () => chain, css: () => chain, append: () => chain,
+    text: (message) => { statuses.push(message); return chain; },
+    attr: () => chain, on: () => chain, remove: () => chain,
+    find: () => chain,
+  };
   const input = {
-    length: 1, val: () => value, data: () => '/index.json', closest: () => chain,
-    offset: () => ({ top: 0 }), after() {},
+    length: 1,
+    val: () => value,
+    data: (key) => (key === 'offline-search-max-results' ? (opts.maxResults ?? 10) : key === 'offline-search-base-href' ? '/' : '/index.json'),
+    closest: () => chain,
+    offset: () => ({ top: opts.offsetTop ?? 0 }),
+    after(box) { open = true; lastBox = box; },
+    attr(k, v) {
+      if (typeof k === 'object') Object.assign(inputAttrs, k);
+      else if (v !== undefined) inputAttrs[k] = String(v);
+      return inputAttrs[k];
+    },
+    removeAttr(k) { delete inputAttrs[k]; },
     on(type, fn) { handlers[type] = fn; },
   };
   const $ = (target) => {
     if (target === doc) return { ready: (fn) => fn(), on() {} };
-    if (target === win) return { scrollTop: () => 0 };
+    if (target === win) return { scrollTop: () => opts.scrollTop ?? 0 };
     if (target === field || target === '.td-search input') return input;
-    if (target === '.td-offline-search-results') return { ...chain, length: open ? 1 : 0 };
+    if (target === '.td-offline-search-results') return lastBox || { ...chain, length: open ? 1 : 0 };
+    if (typeof target === 'string' && target.startsWith('<')) return makeNode(target);
     return chain;
   };
   $.ajax = () => { requests += 1; return new Promise((resolve, reject) => { complete = resolve; fail = reject; }); };
-  const lunr = () => { builds += 1; return { query(fn) { fn({ term() {} }); return []; } }; };
+  const lunr = (builder) => {
+    builds += 1;
+    const docs = [];
+    if (typeof builder === 'function') {
+      builder.call({ ref() {}, field() {}, add(d) { docs.push(d); } });
+    }
+    return {
+      query(fn) {
+        fn({ term() {} });
+        return opts.results ? opts.results(docs) : docs.map((d) => ({ ref: d.ref }));
+      },
+    };
+  };
   lunr.tokenizer = (query) => { queries.push(query); return []; };
   runInNewContext(source, { document: doc, window: win, jQuery: $, lunr,
     console: { error: (...args) => errors.push(args) },
     setTimeout: (fn) => fn(), clearTimeout() {} });
   return {
-    send: (type, next = value) => { value = next; handlers[type]({ target: field }); },
+    send: (type, next = value, extra = {}) => {
+      value = next;
+      handlers[type]({ target: field, preventDefault() {}, ...extra });
+    },
     handles: (type) => type in handlers,
-    setOpen: (value) => { open = value; },
+    setOpen: (v) => { open = v; if (!v) lastBox = null; },
     counts: () => [requests, builds], queries, statuses, errors,
-    resolve: async () => { complete([]); await new Promise(setImmediate); },
+    inputAttrs,
+    getBox: () => (lastBox ? lastBox[0] : null),
+    getClickedHref: () => clickedHref,
+    resolve: async (data = []) => { complete(data); await new Promise(setImmediate); },
     reject: async (error) => { fail(error); await new Promise(setImmediate); },
   };
 }
@@ -105,4 +221,49 @@ test('shows a loading state, then an error state that retries on the next input'
   assert.deepEqual(search.counts(), [2, 0]);
   await search.resolve();
   assert.deepEqual(search.queries, ['second']);
+});
+
+test('wires ARIA combobox/listbox attributes and supports keyboard navigation', async () => {
+  const search = harness('', { offsetTop: 900, scrollTop: 0 });
+  assert.equal(search.inputAttrs.role, 'combobox');
+  assert.equal(search.inputAttrs['aria-expanded'], 'false');
+
+  search.send('input', 'cli');
+  await search.resolve([
+    { ref: '/docs/cli/', title: 'CLI', excerpt: 'Command line' },
+    { ref: '/docs/api/', title: 'API', excerpt: 'HTTP API' },
+  ]);
+
+  const box = search.getBox();
+  assert.equal(box.attrs.role, 'listbox');
+  assert.equal(search.inputAttrs['aria-expanded'], 'true');
+  assert.equal(search.inputAttrs['aria-controls'], box.attrs.id);
+
+  const body = box.children[1];
+  assert.equal(body.styles.maxHeight, 'max(160px, calc(100vh - 1080px))');
+
+  search.send('keydown', 'cli', { key: 'ArrowDown' });
+  assert.equal(search.inputAttrs['aria-activedescendant'], `${box.attrs.id}-opt-0`);
+  assert.equal(body.children[0].attrs['aria-selected'], 'true');
+
+  search.send('keydown', 'cli', { key: 'End' });
+  assert.equal(search.inputAttrs['aria-activedescendant'], `${box.attrs.id}-opt-1`);
+  assert.equal(body.children[1].attrs['aria-selected'], 'true');
+
+  search.send('keydown', 'cli', { key: 'Enter' });
+  assert.equal(search.getClickedHref(), '/docs/api/');
+});
+
+test('rejects non-array index payloads and ignores missing resultDetails entries', async () => {
+  const search = harness('', {
+    results: () => [{ ref: '/docs/missing/' }, { ref: '/docs/ok/' }],
+  });
+  search.send('input', 'first');
+  await search.resolve({ unexpected: true });
+  assert.equal(search.statuses.at(-1), "Search couldn't load. Type again to retry.");
+
+  search.send('input', 'second');
+  await search.resolve([{ ref: '/docs/ok/', title: 'OK', excerpt: 'Valid doc' }]);
+  const box = search.getBox();
+  assert.equal(box.children[1].children.length, 1);
 });
