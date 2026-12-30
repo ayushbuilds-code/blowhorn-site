@@ -19,6 +19,7 @@ function harness(value = '', opts = {}) {
   const win = {};
   const field = {};
   const inputAttrs = {};
+  let focused = false;
   let lastBox = null;
   let clickedHref = null;
 
@@ -29,6 +30,7 @@ function harness(value = '', opts = {}) {
       classes: new Set(),
       styles: {},
       children: [],
+      handlers: {},
       textContent: '',
       classList: {
         toggle(name, force) {
@@ -78,7 +80,10 @@ function harness(value = '', opts = {}) {
         else node.setAttribute(k, v);
         return wrapper;
       },
-      on() { return wrapper; },
+      on(type, fn) {
+        node.handlers[type] = fn;
+        return wrapper;
+      },
       remove() {
         open = false;
         lastBox = null;
@@ -109,7 +114,10 @@ function harness(value = '', opts = {}) {
   };
   const input = {
     length: 1,
-    val: () => value,
+    val: (next) => {
+      if (next !== undefined) { value = next; return input; }
+      return value;
+    },
     data: (key) => (key === 'offline-search-max-results' ? (opts.maxResults ?? 10) : key === 'offline-search-base-href' ? '/' : '/index.json'),
     closest: () => chain,
     offset: () => ({ top: opts.offsetTop ?? 0 }),
@@ -120,6 +128,7 @@ function harness(value = '', opts = {}) {
       return inputAttrs[k];
     },
     removeAttr(k) { delete inputAttrs[k]; },
+    trigger(type) { if (type === 'focus') focused = true; },
     on(type, fn) { handlers[type] = fn; },
   };
   const $ = (target) => {
@@ -159,6 +168,8 @@ function harness(value = '', opts = {}) {
     inputAttrs,
     getBox: () => (lastBox ? lastBox[0] : null),
     getClickedHref: () => clickedHref,
+    isFocused: () => focused,
+    getValue: () => value,
     resolve: async (data = []) => { complete(data); await new Promise(setImmediate); },
     reject: async (error) => { fail(error); await new Promise(setImmediate); },
   };
@@ -266,4 +277,11 @@ test('rejects non-array index payloads and ignores missing resultDetails entries
   await search.resolve([{ ref: '/docs/ok/', title: 'OK', excerpt: 'Valid doc' }]);
   const box = search.getBox();
   assert.equal(box.children[1].children.length, 1);
+
+  const closeBtn = box.children[0].children[1];
+  closeBtn.handlers.click();
+  assert.equal(search.getValue(), '');
+  assert.equal(search.getBox(), null);
+  assert.equal(search.inputAttrs['aria-expanded'], 'false');
+  assert.equal(search.isFocused(), true);
 });

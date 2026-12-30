@@ -327,6 +327,9 @@
               .on('click', () => {
                 $targetSearchInput.val('');
                 dismiss($targetSearchInput);
+                if (typeof $targetSearchInput.trigger === 'function') {
+                  $targetSearchInput.trigger('focus');
+                }
               })
           )
       );
