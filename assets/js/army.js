@@ -15,7 +15,9 @@
   var macs = root.querySelector('.army-macs');
   var note = root.querySelector('.army-fleet-note');
   var plats = root.querySelectorAll('.army-plats img');
-  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var motionQuery = null;
+  try { motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)'); } catch (e) {}
+  var reduce = !!(motionQuery && motionQuery.matches);
   // Soldier art per slot, in the cast slot order (marketing/cast/README.md).
   var soldiers = (macs.getAttribute('data-soldiers') || '').split(' ').filter(Boolean);
   // Unit sizes: one combined count of computers plus amplifying profiles.
@@ -104,7 +106,7 @@
     yell.setAttribute('aria-live', 'polite');
   }
   function auto() {
-    if (reduce || touched || halted || timer || !visible) return;
+    if (reduce || touched || halted || timer || !visible || document.hidden) return;
     timer = setInterval(function () { order((cur + 1) % srcs.length); }, 6500);
   }
   function say(line) { stop(); run++; shout(line); }
@@ -150,6 +152,27 @@
   root.addEventListener('pointerenter', function () { clearInterval(timer); timer = null; });
   root.addEventListener('pointerleave', auto);
   if ('ResizeObserver' in window) new ResizeObserver(wire).observe(board); else window.addEventListener('resize', wire);
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) {
+      clearInterval(timer); timer = null;
+      run++;
+    } else {
+      auto();
+    }
+  });
+  if (motionQuery) {
+    var onMotionChange = function () {
+      reduce = !!motionQuery.matches;
+      if (reduce) {
+        clearInterval(timer); timer = null;
+        run++;
+      } else {
+        auto();
+      }
+    };
+    if (motionQuery.addEventListener) motionQuery.addEventListener('change', onMotionChange);
+    else if (motionQuery.addListener) motionQuery.addListener(onMotionChange);
+  }
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(function (es) {
       visible = es[0].isIntersecting;

@@ -11,8 +11,9 @@
 // still add, without motion. No JavaScript: the static designs from #139,
 // with the Download button in place of Enlist and no dead buttons.
 (function () {
-  var reduce = false;
-  try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  var motionQuery = null;
+  try { motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)'); } catch (e) {}
+  var reduce = !!(motionQuery && motionQuery.matches);
   var panel = null;
   document.querySelectorAll('.machines-panel').forEach(function (p) {
     if (!panel && p.offsetParent !== null) panel = p;
@@ -280,16 +281,16 @@
       if (n >= max) full();
     });
     var btn = panel.querySelector('[data-arms="replay"]');
-    if (reduce || !btn) return;
-    btn.hidden = false;
+    if (!btn) return;
+    btn.hidden = reduce;
     btn.addEventListener('click', function () {
+      if (reduce || document.hidden) return;
       panel.classList.remove('is-live'); void panel.offsetWidth; panel.classList.add('is-live');
     });
   }
 
   ({ 'muster': muster, 'battalion-map': battalion, 'one-thunder': thunder, 'call-to-arms': arms }[id] || function () {})();
-  if (reduce) return;
-  panel.classList.add('is-armed');
+  var inView = !('IntersectionObserver' in window);
   function run(fs) { fs.forEach(function (f) { f(); }); }
   function live() {
     if (!panel.classList.contains('is-live')) { panel.classList.add('is-live'); run(onFirst); }
@@ -297,13 +298,45 @@
     run(onResume);
   }
   function pause() { panel.classList.add('is-paused'); run(onPause); }
-  if (!('IntersectionObserver' in window)) { live(); return; }
+  function syncState() {
+    var replayBtn = panel.querySelector('[data-arms="replay"]');
+    if (replayBtn) replayBtn.hidden = reduce;
+    if (reduce) {
+      if (panel.classList.contains('is-live')) run(onPause);
+      panel.classList.remove('is-armed', 'is-live', 'is-paused');
+      return;
+    }
+    panel.classList.add('is-armed');
+    if (document.hidden || !inView) {
+      if (panel.classList.contains('is-live')) pause();
+      return;
+    }
+    live();
+  }
+  document.addEventListener('visibilitychange', syncState);
+  if (motionQuery) {
+    var onMotionChange = function () {
+      reduce = !!motionQuery.matches;
+      syncState();
+    };
+    if (motionQuery.addEventListener) motionQuery.addEventListener('change', onMotionChange);
+    else if (motionQuery.addListener) motionQuery.addListener(onMotionChange);
+  }
+  if (!('IntersectionObserver' in window)) { syncState(); return; }
+  if (!reduce) panel.classList.add('is-armed');
   // Play once a good part of the panel is on screen (a quarter of it, or
   // 40% of the viewport for panels taller than the screen, as on phones);
   // pause only when it has left the screen entirely.
   new IntersectionObserver(function (es) {
     var e = es[0];
-    if (!e.isIntersecting) { if (panel.classList.contains('is-live')) pause(); return; }
-    if (e.intersectionRatio >= 0.25 || e.intersectionRect.height >= window.innerHeight * 0.4) live();
+    if (!e.isIntersecting) {
+      inView = false;
+      if (panel.classList.contains('is-live') && !reduce) pause();
+      return;
+    }
+    if (e.intersectionRatio >= 0.25 || e.intersectionRect.height >= window.innerHeight * 0.4) {
+      inView = true;
+      syncState();
+    }
   }, { threshold: [0, 0.1, 0.25, 0.5, 0.75] }).observe(panel);
 })();
