@@ -54,6 +54,37 @@
     }
     button.addEventListener('keydown', closeOnEscape);
     nav.addEventListener('keydown', closeOnEscape);
+    // Close the mobile drawer when clicking outside it, following a link
+    // inside it, or moving keyboard focus out to the rest of the page.
+    document.addEventListener('click', function (event) {
+      if (!nav.classList.contains('show')) {
+        return;
+      }
+      var target = event.target;
+      if (!target) {
+        return;
+      }
+      if (button.contains(target)) {
+        return;
+      }
+      if (nav.contains(target)) {
+        if (target.closest && target.closest('a[href]') &&
+            !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+          setOpen(false);
+        }
+        return;
+      }
+      setOpen(false);
+    });
+    document.addEventListener('focusin', function (event) {
+      if (!nav.classList.contains('show')) {
+        return;
+      }
+      var target = event.target;
+      if (target && !nav.contains(target) && !button.contains(target)) {
+        setOpen(false);
+      }
+    });
     // From the shell breakpoint up the nav is always shown and the button is
     // gone: drop the open state so a window widened with the menu open does
     // not keep a stale aria-expanded, and narrows again to a closed menu.
@@ -115,6 +146,13 @@
       try {
         window.localStorage.setItem('blowhorn-toc-collapsed', collapsed ? '1' : '0');
       } catch (e) { /* the toggle still works for this page */ }
+      apply(collapsed);
+    });
+    window.addEventListener('storage', function (event) {
+      if (event.key !== 'blowhorn-toc-collapsed') {
+        return;
+      }
+      collapsed = event.newValue === '1';
       apply(collapsed);
     });
   });
