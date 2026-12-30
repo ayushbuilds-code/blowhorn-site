@@ -36,11 +36,50 @@
         try {
           window.localStorage.setItem(STORAGE_KEY + ":" + group, id);
         } catch (err) {}
-        document.querySelectorAll('[data-tabs-group="' + group + '"]').forEach(function (other) {
-          if (other !== root) select(other, id, false);
+        document.querySelectorAll("[data-tabs-group]").forEach(function (other) {
+          if (other !== root && other.getAttribute("data-tabs-group") === group) {
+            select(other, id, false);
+          }
         });
       }
     }
+  }
+
+  function decodeHash() {
+    var raw = (window.location.hash || "").replace(/^#/, "");
+    if (!raw) return "";
+    try {
+      return decodeURIComponent(raw);
+    } catch (err) {
+      return raw;
+    }
+  }
+
+  function applyHash(root, hash) {
+    if (!hash) return false;
+    var prefix = root.getAttribute("data-tabs-id") || "";
+    if (prefix && hash.indexOf(prefix + "-") === 0) {
+      var direct = hash.slice(prefix.length + 1);
+      var hasTab = tabsOf(root).some(function (t) { return t.getAttribute("data-tab") === direct; });
+      if (hasTab) {
+        select(root, direct, false);
+        return true;
+      }
+    }
+    var target = typeof document.getElementById === "function" ? document.getElementById(hash) : null;
+    if (!target) return false;
+    var panels = panelsOf(root);
+    for (var i = 0; i < panels.length; i++) {
+      if (panels[i].contains && panels[i].contains(target)) {
+        var wasHidden = panels[i].hidden;
+        select(root, panels[i].getAttribute("data-tab-panel"), false);
+        if (wasHidden && typeof target.scrollIntoView === "function") {
+          target.scrollIntoView();
+        }
+        return true;
+      }
+    }
+    return false;
   }
 
   /* The tab layouts/_partials/tabs.html marked is-on: the first available
@@ -91,18 +130,32 @@
     panels.forEach(function (panel) {
       panel.setAttribute("role", "tabpanel");
       var id = panel.getAttribute("data-tab-panel");
-      var tab = root.querySelector('[data-tab="' + id + '"]');
+      var tab = tabs.filter(function (t) { return t.getAttribute("data-tab") === id; })[0];
       if (tab && tab.id) panel.setAttribute("aria-labelledby", tab.id);
     });
     var group = root.getAttribute("data-tabs-group");
     var initial = saved(group);
-    var hash = (window.location.hash || "").replace(/^#/, "");
-    var prefix = root.getAttribute("data-tabs-id") || "";
-    if (hash && prefix && hash.indexOf(prefix + "-") === 0) {
-      initial = hash.slice(prefix.length + 1);
-    }
     select(root, initial || markedTab(tabs), false);
+    applyHash(root, decodeHash());
   }
 
-  document.querySelectorAll("[data-tabs]").forEach(enhance);
+  var roots = Array.prototype.slice.call(document.querySelectorAll("[data-tabs]"));
+  roots.forEach(enhance);
+
+  if (roots.length && typeof window.addEventListener === "function") {
+    window.addEventListener("hashchange", function () {
+      var hash = decodeHash();
+      if (!hash) return;
+      roots.forEach(function (root) { applyHash(root, hash); });
+    });
+    window.addEventListener("storage", function (event) {
+      if (!event || !event.key || event.key.indexOf(STORAGE_KEY + ":") !== 0 || !event.newValue) return;
+      var group = event.key.slice((STORAGE_KEY + ":").length);
+      roots.forEach(function (root) {
+        if (root.getAttribute("data-tabs-group") === group) {
+          select(root, event.newValue, false);
+        }
+      });
+    });
+  }
 })();
