@@ -8,9 +8,46 @@
 //    a name.
 // Pattern after layer5io/docs click-to-copy.js (Apache-2.0).
 (function () {
-  if (!navigator.clipboard) return;
-
   var ICON = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg>';
+
+  function fallbackCopy(text) {
+    if (!document.body || typeof document.execCommand !== 'function') {
+      return Promise.reject(new Error('copy failed'));
+    }
+    var active = document.activeElement;
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    ta.style.pointerEvents = 'none';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try {
+      ok = document.execCommand('copy');
+    } catch (_) {
+      ok = false;
+    }
+    document.body.removeChild(ta);
+    if (active && typeof active.focus === 'function') {
+      active.focus({ preventScroll: true });
+    }
+    return ok ? Promise.resolve() : Promise.reject(new Error('copy failed'));
+  }
+
+  function copyText(text) {
+    if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        return Promise.resolve(navigator.clipboard.writeText(text)).catch(function () {
+          return fallbackCopy(text);
+        });
+      } catch (_) {
+        return fallbackCopy(text);
+      }
+    }
+    return fallbackCopy(text);
+  }
 
   function textOf(node) {
     var clone = node.cloneNode(true);
@@ -22,7 +59,7 @@
     var timer;
     btn.addEventListener('click', function () {
       clearTimeout(timer);
-      navigator.clipboard.writeText(getText()).then(function () {
+      copyText(getText()).then(function () {
         btn.classList.add('is-copied');
         btn.classList.remove('is-copy-failed');
         if (label) label.textContent = 'Copied';

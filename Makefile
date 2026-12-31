@@ -634,6 +634,10 @@ test-signup:
 test-consent:
 	node --test assets/js/consent.test.mjs
 
+## Unit tests for code-card copy buttons and clipboard fallback (node:test, no extra dependencies).
+test-code-card:
+	node --test assets/js/code-card.test.mjs
+
 ## Unit tests for the integrations page by-action filter (node:test, no extra dependencies).
 test-action-filter:
 	node --test assets/js/action-filter.test.mjs
@@ -655,7 +659,7 @@ test-scripts-workflows:
 	PYTHONPATH=.github/scripts python3 -m unittest $(WORKFLOW_TESTS)
 
 ## The site's own tests: the other check-script tests in .github/scripts/, then the hero activity feed, hero demo, download page, asset catalog, image lightbox, card deal, action filter, platform deck, internal worker, support, win11 packaging-split, resources, pagefind search, machines panel, nav dropdown, proof-rotation and cookie notice tests. What site.yml runs.
-test-scripts-site: test-internal-worker test-activity-feed test-download test-home-signal test-onboarding test-asset-catalog test-image-lightbox test-card-deal test-platform-deck test-pains test-proof-rotation test-nav-dropdown test-support test-build-windows test-resources test-pagefind-search test-action-filter test-demo test-machines-army test-signup test-consent
+test-scripts-site: test-internal-worker test-activity-feed test-download test-home-signal test-onboarding test-asset-catalog test-image-lightbox test-card-deal test-platform-deck test-pains test-proof-rotation test-nav-dropdown test-support test-build-windows test-resources test-pagefind-search test-action-filter test-demo test-machines-army test-signup test-consent test-code-card
 	PYTHONPATH=.github/scripts python3 -m unittest $(SITE_TESTS)
 
 ## Every check-script test: test-scripts-site, then test-scripts-workflows and the Cloud auth smoke driver's checks.
